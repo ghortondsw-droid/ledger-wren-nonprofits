@@ -1418,7 +1418,7 @@ dialog::backdrop{background:rgba(10,20,15,.55)}
         </ul>
         <h2>The tools on this site</h2>
         <p>The cash calculator, grant-fit planner, meeting countdown, and Grant Application Assistant calculate in your browser, on your own device — including any guidelines and draft answers you paste into the assistant. The Grant Finder file included with the Learning Library also runs on your own device. It is a guided, template-based tool: it does not use an artificial intelligence service, and nothing you type into it — or into the Grant Application Assistant — is sent anywhere. The numbers and answers you type into them are not sent to us or stored by this site. Downloads you open here are created on your own device too.</p>
-        <h2>Cookies and the sign-up form</h2>
+        <h2>Privacy-respecting visitor counting</h2><p>We use GoatCounter to count visits and understand which pages, downloads, sign-up links, and purchase links are used. GoatCounter is designed to report aggregate statistics without storing visitor cookies, full Internet Protocol addresses, or unique tracker identifiers. It helps us see whether our articles and campaign links are reaching nonprofit leaders. It does not tell us who you are, and a purchase or email sign-up cannot be guaranteed attributable to a particular visit or social post.</p><h2>Cookies and the sign-up form</h2>
         <p>The embedded sign-up form on the Join the List page is provided by EmailOctopus, our email list provider. When that form loads, EmailOctopus may set cookies in your browser. Those cookies are set by EmailOctopus, not by the tools on this site, and you can block or clear cookies in your browser settings — the rest of the site, including the downloads and tools, will still work.</p>
         <h2>How we use your information</h2>
         <ul>
@@ -2408,6 +2408,42 @@ document.querySelectorAll('a[href="#join-list"]').forEach(function(a){
 });
 showPage(currentPage());
 
+</script>
+<script data-goatcounter="https://ledgerwren.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+(function(){
+  function track(path,title){
+    try{
+      if(window.goatcounter && typeof window.goatcounter.count==='function'){
+        window.goatcounter.count({path:path,title:title,event:true});
+      }
+    }catch(e){}
+  }
+  document.addEventListener('click',function(ev){
+    var a=ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+    if(!a) return;
+    var href=a.getAttribute('href')||'';
+    var text=(a.textContent||'').trim().replace(/\s+/g,' ').slice(0,80);
+    if(/gumroad\.com\/l\//.test(href)){
+      var slug=(href.split('/l/')[1]||'').split(/[?#]/)[0]||'unknown';
+      track('event-gumroad-'+slug,'Gumroad click: '+slug);
+      try{
+        var u=new URL(a.href);
+        if(!u.searchParams.has('utm_source')) u.searchParams.set('utm_source','ledger-wren-site');
+        if(!u.searchParams.has('utm_medium')) u.searchParams.set('utm_medium','website');
+        if(!u.searchParams.has('utm_campaign')) u.searchParams.set('utm_campaign','lw-website');
+        a.href=u.toString();
+      }catch(e){}
+    }else if(/gumroad\.com\/library/.test(href)){
+      track('event-access-purchases','Access your purchases click');
+    }else if(/eo\.page|emailoctopus/i.test(href) || /join the list|starter kit/i.test(text)){
+      track('event-signup-click','Signup click');
+    }else if(/downloads\//.test(href) || /\.pdf($|[?#])|\.docx($|[?#])|\.xlsx($|[?#])|\.zip($|[?#])/i.test(href)){
+      var file=decodeURIComponent(href.split('/').pop().split(/[?#]/)[0]||'download').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase();
+      track('event-download-'+file,'Download click: '+file);
+    }
+  },true);
+})();
 </script>
 </body>
 </html>

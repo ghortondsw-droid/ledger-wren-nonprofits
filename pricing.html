@@ -59,4 +59,41 @@ body>a{display:inline-flex;align-items:center;min-height:48px}
 <tr><td>Whole board &amp; staff, no per-seat</td><td>Free material</td><td>One sign-up</td><td>✓ share files in your organization</td><td>✓ share files in your organization</td><td>✓ share files in your organization</td></tr>
 <tr><td>Refund / cancel</td><td>—</td><td>Unsubscribe</td><td>Cancel anytime</td><td>Cancel anytime</td><td>14-day refund</td></tr></table></div>
 <p><a href="https://ledgerwren.gumroad.com/l/ledger-wren-learning-library-monthly">Join monthly $19</a> · <a href="https://ledgerwren.gumroad.com/l/ledger-wren-learning-library">Join annual $190</a> · <a href="/#bundles">Buy Toolkit / bundles</a></p><p>You don't need to set up a Gumroad account before you buy. Your receipt email links straight to your files, and you can sign in later with that same email to download them again. If you subscribe, you can use that receipt to access your membership, get updates, or manage or cancel your subscription.</p>
-<footer><p><a href="https://gumroad.com/library">Access your purchases</a></p></footer></body></html>
+<footer style="border-top:1px solid #d8e0d8;margin-top:2rem;padding:1.5rem 0"><p><a href="/">Ledger Wren for Nonprofits home</a> · <a href="https://gumroad.com/library">Access your purchases</a> <span>(sign in with the email you used at checkout)</span></p></footer>
+<script data-goatcounter="https://ledgerwren.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+(function(){
+  function track(path,title){
+    try{
+      if(window.goatcounter && typeof window.goatcounter.count==='function'){
+        window.goatcounter.count({path:path,title:title,event:true});
+      }
+    }catch(e){}
+  }
+  document.addEventListener('click',function(ev){
+    var a=ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+    if(!a) return;
+    var href=a.getAttribute('href')||'';
+    var text=(a.textContent||'').trim().replace(/\s+/g,' ').slice(0,80);
+    if(/gumroad\.com\/l\//.test(href)){
+      var slug=(href.split('/l/')[1]||'').split(/[?#]/)[0]||'unknown';
+      track('event-gumroad-'+slug,'Gumroad click: '+slug);
+      try{
+        var u=new URL(a.href);
+        if(!u.searchParams.has('utm_source')) u.searchParams.set('utm_source','ledger-wren-site');
+        if(!u.searchParams.has('utm_medium')) u.searchParams.set('utm_medium','website');
+        if(!u.searchParams.has('utm_campaign')) u.searchParams.set('utm_campaign','lw-website');
+        a.href=u.toString();
+      }catch(e){}
+    }else if(/gumroad\.com\/library/.test(href)){
+      track('event-access-purchases','Access your purchases click');
+    }else if(/eo\.page|emailoctopus/i.test(href) || /join the list|starter kit/i.test(text)){
+      track('event-signup-click','Signup click');
+    }else if(/downloads\//.test(href) || /\.pdf($|[?#])|\.docx($|[?#])|\.xlsx($|[?#])|\.zip($|[?#])/i.test(href)){
+      var file=decodeURIComponent(href.split('/').pop().split(/[?#]/)[0]||'download').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase();
+      track('event-download-'+file,'Download click: '+file);
+    }
+  },true);
+})();
+</script>
+</body></html>
