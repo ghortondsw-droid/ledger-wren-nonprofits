@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grant Fit Check and Application Assistant — Ledger Wren for Nonprofits</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:1100px;margin:auto;padding:20px;line-height:1.45;color:#203020;background:#f7f8f3}
+section{background:#fff;border:1px solid #ccd5c4;border-radius:12px;padding:18px;margin:16px 0}label{display:block;margin:10px 0}input,select,textarea{width:100%;padding:12px;min-height:44px;box-sizing:border-box}button{min-height:44px;padding:12px 16px;margin:5px;cursor:pointer}.hard{color:#9b1c1c;font-weight:700}.unknown{color:#92580a;font-weight:700}.pass{color:#17633a}.req{border:1px solid #ddd;padding:10px;margin:8px 0}.small{font-size:.9em;color:#555}.warn{background:#fff3cd;padding:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+</style></head><body>
+<h1>Grant Fit Check and Application Assistant</h1>
+<p><strong>Free to try.</strong> Everything runs in this browser. Nothing you type is sent anywhere by Ledger Wren. Your work is saved on this device only — download a copy to keep it safe. <a href="https://ledgerwren.com/#grant-finder">Back to Ledger Wren Grant Finder</a> · <a href="https://ledgerwren.com/#privacy">Privacy</a></p>
+
+<section><h2>1. Choose a structured listing or paste guidelines</h2>
+<label>Try a structured example listing <select id="listing"></select></label><p class="small">Four fully structured examples are free here. Searching all 190 curated grants is for Learning Library members. Or paste guidelines for any grant you found.</p>
+<div id="listingInfo" class="small"></div>
+<label>Or paste guidelines found elsewhere <textarea id="paste" rows="8" placeholder="Paste funder guidelines here. Parser results must be confirmed before drafting."></textarea></label>
+<div class="grid">
+<label>Pasted-guidelines funder name <input id="pastedFunder" autocomplete="off"></label>
+<label>Pasted-guidelines program <input id="pastedProgram" autocomplete="off"></label>
+<label>Pasted-guidelines deadline <input id="pastedDeadline" type="date"></label>
+<label>Pasted-guidelines priorities <input id="pastedPriorities" autocomplete="off"></label>
+<label>Pasted-guidelines eligibility requirements <textarea id="pastedEligibility" rows="3" placeholder="Copy the eligibility rules, or leave blank to mark eligibility unverified."></textarea></label>
+<label>Pasted-guidelines service area <input id="pastedServiceArea" autocomplete="off"></label>
+<label>Pasted-guidelines kind of money <input id="pastedKind" placeholder="Example: project"></label>
+<label>Pasted-guidelines award maximum ($) <input id="pastedAwardMax" type="number" min="0"></label>
+<label>Pasted-guidelines match required? <select id="pastedMatchRequired"><option value="">Unknown / not stated</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+</div>
+<button id="parseBtn">Parse pasted guidelines as a separate project</button>
+</section>
+
+<section><h2>2. Your organization and request</h2><div class="grid">
+<label>Organization name <input id="orgName" autocomplete="off"></label>
+<label>Project name <input id="projectName" autocomplete="off"></label>
+<label>Exact annual budget ($) <input id="budget" type="number" min="0"></label>
+<label>Request amount ($) <input id="request" type="number" min="0"></label>
+<label>Total project cost ($) <input id="projectCost" type="number" min="0"></label>
+<label>Match available ($) <input id="matchAvailable" type="number" min="0"></label>
+<label>Match funding status <select id="matchStatus"><option value="">Select…</option><option value="secured">Secured / in hand</option><option value="pledged">Pledged</option><option value="pending">Pending</option><option value="unknown">Unknown</option></select></label>
+<label>Secured funding ($) <input id="securedFunding" type="number" min="0"></label>
+<label>Pending funding ($) <input id="pendingFunding" type="number" min="0"></label>
+<label>Project start date <input id="projectStart" type="date"></label>
+<label>Project end date <input id="projectEnd" type="date"></label>
+<label>Unfunded overhead ($) <input id="overhead" type="number" min="0"></label>
+<label>Preparation + reporting hours <input id="hours" type="number" min="0"></label>
+<label>Hourly rate ($) <input id="rate" type="number" min="0"></label>
+<label>People served / headcount <input id="headcount" type="number" min="0"></label>
+<label>Location / service area <input id="location" placeholder="Example only: Wyoming"></label>
+<label>Kind of money needed <select id="needKind"><option value="">Select…</option><option>general operating</option><option>project</option><option>capacity</option><option>capital</option></select></label>
+<label>501(c)(3) status <select id="taxStatus"><option value="">Select…</option><option value="yes">Yes</option><option value="no">No</option><option value="unknown">Unknown</option></select></label>
+<label>Fiscal sponsor <select id="fiscal"><option value="">Select…</option><option value="yes">Using fiscal sponsor</option><option value="no">Not using fiscal sponsor</option><option value="unknown">Unknown</option></select></label>
+<label>Years operating / relevant history <input id="years" type="number" min="0"></label>
+<label>Prior application/report status <select id="prior"><option value="">Select…</option><option value="clear">Clear</option><option value="barred">Already applied / report overdue / waiting period</option><option value="unknown">Unknown</option></select></label>
+<label id="federalRegLabel" hidden>Federal registrations (Login.gov, SAM.gov, Grants.gov) <select id="federalReg"><option value="">Select…</option><option value="active">All active</option><option value="inactive">Not all active</option><option value="unknown">Unknown</option></select></label>
+<label>First-time applicant? <select id="firstTime"><option value="">Select…</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+<label>Core attachments ready? <select id="attachmentsReady"><option value="">Select…</option><option value="yes">Yes</option><option value="no">No</option><option value="unknown">Unknown</option></select></label>
+<label>Today's date for deadline test <input id="today" type="date"></label>
+</div>
+<button id="gateBtn">Run eligibility gate, then strategic and financial fit</button>
+<div id="gateOut" aria-live="polite"></div>
+</section>
+
+<section><h2>3. Confirm what the funder asks for</h2>
+<p>No draft is built until requirements are confirmed, or you explicitly choose Draft anyway after seeing the warning.</p>
+<div id="requirements"></div>
+<button id="addQ">Add question</button><button id="addA">Add attachment</button><button id="addD">Add deadline</button>
+<label><input type="checkbox" id="confirmAll" style="width:auto"> I confirm these requirements against the funder's page</label>
+<label><input type="checkbox" id="draftAnyway" style="width:auto"> Draft anyway — I understand the draft may miss requirements</label>
+<div id="confirmWarn" class="warn" hidden>Warning: unconfirmed requirements may be wrong or incomplete. Verify on the funder's page.</div>
+<button id="draftBtn" disabled>Start drafting</button>
+</section>
+
+<section><h2>4. Interview prompts and draft</h2><p class="warn">Template drafts are organized notes. Rewrite them, or use Copy to your AI, before submitting.</p><div id="prompts"></div>
+<button id="buildBtn" disabled>Build draft from my answers</button>
+<label>Draft / export preview <textarea id="draft" rows="22"></textarea></label>
+<div id="checks"></div>
+<button id="exportBtn">Export draft and checklist (.txt)</button>
+<button id="downloadProject">Download my project (JSON)</button>
+<label>Open my project <input id="openProject" type="file" accept="application/json"></label>
+<label>Saved projects on this device <select id="savedProjects"></select></label>
+<button id="saveNamedProject">Name this project</button><button id="openSavedProject">Open saved project</button><button id="deleteSavedProject">Delete saved project</button>
+</section>
+
+<section><h2>5. Polish this draft with your own AI (optional)</h2>
+<p class="warn">Template drafts are organized notes. Rewrite them, or use Copy to your AI, before submitting.</p>
+<p class="warn">AI drafts can include details that sound right but aren’t in your facts. Check every sentence against your own information before you submit.</p>
+<p>This copies text to your clipboard. Nothing is sent by Ledger Wren. Only paste into an AI service your organization allows, and leave out client names and other confidential details. The optional Copy to your AI step copies text to your clipboard. If you paste it into an AI service, that service’s own terms apply.</p>
+<div id="outstandingPanel" class="warn" aria-live="polite"><h3>Outstanding information before you copy</h3><p>Build the draft or answer the interview prompts to see missing and not-applicable components here.</p></div>
+<button id="copyFullPrompt">Copy full prompt</button>
+<div id="copyAnswerButtons"></div>
+<label>Prompt preview <textarea id="aiPrompt" rows="12" readonly></textarea></label>
+<label>Paste the AI reply for one answer <textarea id="pasteBack" rows="8"></textarea></label>
+<label>Apply pasted reply to question <select id="pasteBackQuestion"></select></label>
+<button id="checkPasteBack">Check pasted answer</button>
+<div id="pasteBackChecks" aria-live="polite"></div>
+</section>
+
+<script>
+/* CORE-START */
+const LISTINGS=[
+{id:'wycf',funder:'Wyoming Community Foundation',program:'Competitive Cycle Spring',officialLink:'https://wycf.org/wycf-competitive-cycle-spring',verifiedOn:'2026-12-24',funderType:'community foundation',cycleStatus:'open',deadlines:[{label:'Application deadline',date:'2027-03-15',time:'11:59 p.m. MT'}],opensOn:'',serviceArea:['Wyoming'],orgRules:{requires501c3:true,fiscalSponsorAllowed:null,minYears:null,minBudget:null,maxBudget:null},kindOfMoney:['general operating','project'],award:{min:1000,max:10000,typicalMin:1000,typicalMax:10000},match:{required:false,ratio:null},overhead:'not stated by funder',applicationLimits:'One application per organization per deadline; prior grantees skip next cycle',registration:[],submissionRoute:'Funder portal',beforeYouApply:'Funds Wyoming nonprofits for identified community need with long-term solutions.',questions:[
+{text:'Mission',limit:1500,unit:'characters'},{text:'History and accomplishments',limit:3000,unit:'characters'},{text:'Accessibility and inclusion',limit:3000,unit:'characters'},{text:'Financial situation narrative',limit:3000,unit:'characters'},{text:'Project name and amount requested',limit:3000,unit:'characters'},{text:'Community need and how it was identified',limit:3000,unit:'characters'},{text:'Long-term impact',limit:3000,unit:'characters'},{text:'Collaboration and partners',limit:3000,unit:'characters'},{text:'Beneficiaries and demographics',limit:3000,unit:'characters'},{text:'Geography and county impact',limit:3000,unit:'characters'},{text:'Other funding secured or applied for',limit:3000,unit:'characters'}],
+attachments:['Board list','Most recent Form 990 or profit-and-loss statement','Most recent balance sheet','Project/program budget file']},
+{id:'cfcg',funder:'Community Foundation of Central Georgia',program:'Nonprofit Grant Program',officialLink:'https://cfcga.org/grant/nonprofit-grant-program/',verifiedOn:'2026-12-24',funderType:'community foundation',cycleStatus:'open',deadlines:[{label:'December cycle',date:'2026-12-31',time:'12:00 p.m.'},{label:'June cycle',date:'2027-06-30',time:'12:00 p.m.'}],opensOn:'',serviceArea:['Central Georgia','Georgia'],orgRules:{requires501c3:true,fiscalSponsorAllowed:null,minYears:null,minBudget:null,maxBudget:null},kindOfMoney:['project'],award:{min:null,max:25000,typicalMin:10000,typicalMax:15000},match:{required:false,ratio:null},overhead:'not stated by funder',applicationLimits:'One proposal per organization per 12 months; after two consecutive funded years wait two years; prior final report required; portal registration at least one business day',registration:['Funder portal registration'],submissionRoute:'Funder portal',beforeYouApply:'Projects must directly benefit Central Georgia; operational expenses usually not funded.',questions:[],questionsNote:'Questions in the funder’s portal',attachments:['Project budget summary (PDF)','Project/organization photo (PDF)','Board authorization letter (PDF)','Board list with terms and meeting-participation % (PDF)','Current annual operating budget (PDF)','IRS determination letter (PDF)','Most recent audit or Form 990 (PDF)']},
+{id:'nea',funder:'National Endowment for the Arts',program:'Grants for Arts Projects',officialLink:'https://www.arts.gov/grants/grants-for-arts-projects',verifiedOn:'2026-12-24',funderType:'federal',cycleStatus:'open',deadlines:[{label:'Part 1',date:'2027-02-11',time:'11:59 p.m. ET'},{label:'Part 2',date:'2027-02-24',time:'11:59 p.m. ET'}],opensOn:'',serviceArea:['United States'],orgRules:{requires501c3:true,fiscalSponsorAllowed:false,minYears:5,minBudget:null,maxBudget:null},kindOfMoney:['project'],award:{min:10000,max:100000,typicalMin:10000,typicalMax:100000},match:{required:true,ratio:1},overhead:'not stated by funder',applicationLimits:'One application per year; project start January 1, 2028',registration:['Login.gov','SAM.gov','Grants.gov'],submissionRoute:'NEA Applicant Portal',beforeYouApply:'Federal project support with 1:1 cost share/match.',questions:[
+{text:'Purpose of request',limit:200,unit:'characters'},{text:'Project summary',limit:500,unit:'characters'},{text:'Project description and activities',limit:5000,unit:'characters'},{text:'Organization description, mission and history',limit:1000,unit:'characters'}],
+attachmentSourceNote:'NEA FY28 checklist/template checked Dec 24, 2026: https://www.arts.gov/sites/default/files/FY28-GAP-Checklist-Template.docx — Project Budget, Organization Budget Form, Individual Bio/Partner Description & Role, and Work Samples are marked required (*). Board list is not named in that checklist, so it is TO CONFIRM against discipline instructions.',attachments:['Project budget','Organization budget form',{text:'Board list — TO CONFIRM against FY28 discipline instructions (not named in FY28 checklist checked Dec 24, 2026)',label:'Commonly requested: check the guidelines'},'Key personnel / partner bios and roles','Work samples',{text:'Financial statements / Form 990 — TO CONFIRM against FY28 instructions',label:'Commonly requested: check the guidelines'},{text:'Support letters — TO CONFIRM against FY28 instructions',label:'Commonly requested: check the guidelines'}]},
+{id:'oregon',funder:'Oregon Arts Commission',program:'Sustaining Arts Program',officialLink:'https://www.oregon.gov/biz/aboutus/artscommission/grants/for-organizations/SAP/Pages/default.aspx',verifiedOn:'2026-12-24',funderType:'state government',cycleStatus:'closed',nextCycle:'around April 2027; check the funder page then',deadlines:[],opensOn:'2027-04-01',serviceArea:['Oregon'],orgRules:{requires501c3:true,fiscalSponsorAllowed:false,minYears:null,minBudget:150000,maxBudget:null},kindOfMoney:['general operating'],award:{min:5000,max:25000,typicalMin:5000,typicalMax:25000},match:{required:false,ratio:null},overhead:'not stated by funder',applicationLimits:'One Sustaining Arts application per year; final report required',registration:[],submissionRoute:'State portal',beforeYouApply:'General operating support for Oregon arts organizations.',questions:[],questionsNote:'Questions not yet published for next cycle',attachments:[]}
+];
+const US_HOLIDAYS=new Set(['2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-10-11','2027-11-11','2027-11-25','2027-12-24']);
+function iso(d){return d.toISOString().slice(0,10)}
+function workingDaysBetween(start,end){let a=new Date(start+'T12:00:00Z'),b=new Date(end+'T12:00:00Z');if(b<=a)return 0;let n=0;for(let d=new Date(a);d<b;d.setUTCDate(d.getUTCDate()+1)){let day=d.getUTCDay();if(day!==0&&day!==6&&!US_HOLIDAYS.has(iso(d)))n++}return n}
+function prepBand(listing,org){let base=listOf(listing)==='federal'?30:(((listing.questions&&listing.questions.length)||listing.questionCount||0)>6?20:10);let bumped=false;if(org.firstTime==='yes'||org.attachmentsReady==='no'){base=base===10?20:base===20?30:base;bumped=true}return{days:base,bumped}}
+function listOf(l){return l.funderType}
+function money(n){return '$'+Number(n||0).toLocaleString('en-US')}
+function evaluateGate(listing,org,today){
+ const items=[];const add=(name,status,msg)=>items.push({name,status,msg,source:listing.officialLink,verifiedOn:listing.verifiedOn});
+ if(listing.cycleStatus==='closed')add('Cycle','hard','Not now. Next cycle expected '+(listing.nextCycle||'not announced')+'.');else add('Cycle','pass','Cycle status: '+listing.cycleStatus+'.');
+ const loc=(org.location||'').toLowerCase();const area=listing.serviceArea||[];
+ if(!loc)add('Service area','unknown','Confirm this first: enter location/service area.');
+ else if(area.some(a=>loc.includes(a.toLowerCase())||a.toLowerCase()==='united states'))add('Service area','pass','Location appears inside '+area.join(', ')+'.');
+ else add('Service area','hard','This funder does not serve '+org.location+'.');
+ if(listing.orgRules.requires501c3){if(org.taxStatus==='yes')add('Organization type','pass','501(c)(3) confirmed.');else if(org.taxStatus==='no'&&listing.orgRules.fiscalSponsorAllowed!==true)add('Organization type','hard','Eligibility: 501(c)(3) required. Check with the funder before going further.');else add('Organization type','unknown','Confirm this first: 501(c)(3) / fiscal sponsor eligibility.')}
+ if(listing.orgRules.fiscalSponsorAllowed===false&&org.fiscal==='yes')add('Fiscal sponsor','hard','Fiscal-sponsored organizations are not eligible for this listing.');
+ if(listing.orgRules.minYears!=null){if(org.years===''||org.years==null)add('History','unknown','Confirm this first: funder requires '+listing.orgRules.minYears+' years.');else if(Number(org.years)<listing.orgRules.minYears)add('History','hard','This funder requires '+listing.orgRules.minYears+' years.');else add('History','pass','History minimum met.')}
+ if(listing.orgRules.minBudget!=null){if(!org.budget)add('Budget rule','unknown','Confirm this first: minimum budget '+money(listing.orgRules.minBudget)+'.');else if(Number(org.budget)<listing.orgRules.minBudget)add('Budget rule','hard','This funder requires at least '+money(listing.orgRules.minBudget)+'.');else add('Budget rule','pass','Budget minimum met.')}
+ if(!org.needKind)add('Kind of money','unknown','Confirm this first: select kind of money needed.');
+ else if(listing.kindOfMoney.includes(org.needKind))add('Kind of money','pass','Funder supports '+org.needKind+'.');
+ else add('Kind of money','hard','This funder does not fund '+org.needKind+'. It funds '+listing.kindOfMoney.join(', ')+'.');
+ if(org.prior==='barred')add('Application limit','hard','The funder allows: '+listing.applicationLimits);else if(org.prior==='clear')add('Application limit','pass','No application-limit bar reported.');else add('Application limit','unknown','Confirm this first: '+listing.applicationLimits);
+ const deadlines=[...(listing.deadlines||[])].sort((a,b)=>a.date.localeCompare(b.date));
+ const next=deadlines.find(d=>d.date>=today);
+ if(listing.cycleStatus!=='closed'){
+   if(!next)add('Deadline','unknown','Confirm this first: no future deadline recorded.');
+   else{const wd=workingDaysBetween(today,next.date),band=prepBand(listing,org);
+     if(wd<band.days){const later=deadlines.find(d=>d.date>next.date&&workingDaysBetween(today,d.date)>=band.days);add('Deadline','hard','Aim for the next cycle: '+(later?later.date:'not announced')+'. Only '+wd+' working days to '+next.date+'; minimum preparation is '+band.days+' working days'+(band.bumped?' (raised for first-time applicant / missing attachments)':'')+'.')}
+     else add('Deadline','pass',wd+' working days to earliest deadline '+next.date+'; minimum preparation '+band.days+' working days.')}
+ }
+ if(listing.award&&listing.award.max!=null){if(!org.request)add('Award amount','unknown','Confirm this first: enter request amount; funder maximum is '+money(listing.award.max)+'.');else if(Number(org.request)>listing.award.max)add('Award amount','hard','Request '+money(org.request)+' is above the funder maximum of '+money(listing.award.max)+'. Reduce the request or choose another funder.');else add('Award amount','pass','Request is within the funder maximum of '+money(listing.award.max)+'.')}
+ if(listing.funderType==='federal'){
+   if(org.federalReg==='active')add('Federal registration','pass','Login.gov, SAM.gov and Grants.gov reported active.');
+   else if(org.federalReg==='inactive')add('Federal registration','hard','Register first: Login.gov, SAM.gov, Grants.gov. Registrations can take weeks.');
+   else add('Federal registration','unknown','Confirm this first: Login.gov, SAM.gov and Grants.gov must be active.');
+ }
+ const hard=items.some(i=>i.status==='hard'),unknown=items.some(i=>i.status==='unknown');
+ return{items,verdict:hard?'Hard stop':unknown?'Confirm first':'Go',deadlines};
+}
+function financialFit(listing,org){
+ const budget=Number(org.budget||0),request=Number(org.request||0),pct=budget?request/budget*100:null;
+ const matchRequired=listing.match.required?request*(listing.match.ratio||1):0;
+ const realCost=matchRequired+Number(org.overhead||0)+Number(org.hours||0)*Number(org.rate||0);
+ let safer=null;if(listing.award.typicalMax&&request>=listing.award.typicalMax&&listing.award.typicalMin&&(!listing.award.max||request<=listing.award.max)){const cand=[Math.round(listing.award.typicalMax*.5),Math.round(listing.award.typicalMax*.75)];if(cand[0]>=listing.award.typicalMin)safer=cand}
+ return{pct,matchRequired,realCost,realCostPct:request?realCost/request*100:null,safer,
+  text:request?money(request)+' is '+(pct==null?'an unknown percentage':pct.toFixed(1)+'%')+' of the exact '+money(budget)+' budget; typical range '+money(listing.award.typicalMin)+' to '+money(listing.award.typicalMax)+'.'+(safer?' '+money(safer[0])+' to '+money(safer[1])+' is a safer ask.':'')+' Payment timing not stated by funder in structured record — confirm whether reimbursement (paid after you spend) before applying. Real cost shown: '+(org.hours?money(realCost):'hours not entered — enter preparation and reporting hours to estimate labor cost; subtotal before labor '+money(matchRequired+Number(org.overhead||0)))+' (match '+money(matchRequired)+' + unfunded overhead '+money(org.overhead||0)+' + labor '+money(Number(org.hours||0)*Number(org.rate||0))+').':''};
+}
+function strategicFit(listing,org){return 'Assess mission match, funder priorities, relationship, competition, timing and capacity against: '+listing.beforeYouApply}
+const MONTHS={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
+function parseGuidelines(text){
+ const deadlines=[],questions=[],attachments=[];
+ const dateRe=/(part\s*\d+[^.\n]{0,40}?)?(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:,\s*(\d{4}))?/gi;let m;
+ while((m=dateRe.exec(text))){deadlines.push({label:(m[1]||'Deadline').trim().replace(/[:\-]$/,''),date:m[4]?`${m[4]}-${String(MONTHS[m[2].toLowerCase()]+1).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`:`Recurring: ${m[2]} ${m[3]} (year not stated)`,time:'',confidence:'found'})}
+ for(const raw of text.split(/\n+/)){const line=raw.trim();if(!line)continue;
+  const lim=line.match(/(\d[\d,]*)\s*(characters?|words?|pages?)/i)||line.match(/max(?:imum)?\s*(\d[\d,]*)/i);
+  if(/\?$/.test(line)||lim&&/(purpose|summary|describe|mission|need|activities|outcomes|budget|sustain)/i.test(line)){
+    let q=line.replace(/\s*\((?:max(?:imum)?\s*)?[\d,]+\s*(?:characters?|words?|pages?)?(?:\s+maximum)?\)\s*\??$/i,'').replace(/\?$/,'').trim();
+    if(q&&!questions.some(x=>x.text.toLowerCase()===q.toLowerCase()))questions.push({text:q,limit:lim?Number(lim[1].replace(/,/g,'')):null,unit:lim&&/word/i.test(lim[0])?'words':lim&&/page/i.test(lim[0])?'pages':'characters',confidence:lim?'found':'likely'});
+  }
+  if(/attach|required documents|submit:/i.test(line)){line.split(/[:;]/).slice(1).join(';').split(/,|;/).map(s=>s.trim()).filter(Boolean).forEach(a=>{if(!attachments.includes(a))attachments.push(a)})}
+ }
+ return{deadlines,questions,attachments,notFound:{deadlines:!deadlines.length,questions:!questions.length,attachments:!attachments.length}};
+}
+
+let __idCounter=0;
+function stableId(prefix){__idCounter++;return prefix+'-'+Date.now().toString(36)+'-'+__idCounter.toString(36)+'-'+Math.random().toString(36).slice(2,8)}
+function cloneJson(x){return x==null?x:JSON.parse(JSON.stringify(x))}
+function ensureRequirementIds(requirements){
+ const r=cloneJson(requirements||{questions:[],attachments:[],deadlines:[]});
+ r.questions=(r.questions||[]).map((q,i)=>Object.assign({},q,{id:q.id||('question-legacy-'+(i+1))}));
+ r.attachments=(r.attachments||[]).map((a,i)=>typeof a==='string'?{id:'attachment-legacy-'+(i+1),text:a,label:'Required by the funder'}:Object.assign({},a,{id:a.id||('attachment-legacy-'+(i+1))}));
+ r.deadlines=(r.deadlines||[]).map((d,i)=>Object.assign({},d,{id:d.id||('deadline-legacy-'+(i+1))}));
+ return r;
+}
+function listingContext(listing){return{sourceType:'listing',listingId:listing.id,funder:listing.funder,program:listing.program,officialLink:listing.officialLink||'',verifiedOn:listing.verifiedOn||'',funderType:listing.funderType,cycleStatus:listing.cycleStatus,nextCycle:listing.nextCycle||'',deadlines:cloneJson(listing.deadlines||[]),questionCount:(listing.questions||[]).length,serviceArea:cloneJson(listing.serviceArea||[]),orgRules:cloneJson(listing.orgRules||{}),kindOfMoney:cloneJson(listing.kindOfMoney||[]),award:cloneJson(listing.award||{}),match:cloneJson(listing.match||{required:false}),overhead:listing.overhead||'',applicationLimits:listing.applicationLimits||'',registration:cloneJson(listing.registration||[]),submissionRoute:listing.submissionRoute||'',beforeYouApply:listing.beforeYouApply||'',priorities:listing.priorities||listing.beforeYouApply||'',attachmentSourceNote:listing.attachmentSourceNote||''}}
+function pastedContext(fields){
+ fields=fields||{};
+ return{sourceType:'pasted',listingId:null,funder:String(fields.funder||'').trim()||'Funder not entered (pasted guidelines)',program:String(fields.program||'').trim()||'Program not entered',officialLink:String(fields.officialLink||''),verifiedOn:'not verified — pasted by member',funderType:'pasted guidelines',cycleStatus:'unknown',serviceArea:String(fields.serviceArea||'').split(',').map(x=>x.trim()).filter(Boolean),orgRules:{},kindOfMoney:String(fields.kindOfMoney||'').split(',').map(x=>x.trim()).filter(Boolean),award:{min:null,max:fields.awardMax?Number(fields.awardMax):null,typicalMin:null,typicalMax:fields.awardMax?Number(fields.awardMax):null},match:{required:fields.matchRequired===true||fields.matchRequired==='yes',requiredKnown:fields.matchRequired===true||fields.matchRequired===false||fields.matchRequired==='yes'||fields.matchRequired==='no',ratio:null},overhead:'not stated in pasted guidelines',applicationLimits:'',registration:[],submissionRoute:'',beforeYouApply:String(fields.priorities||'').trim(),priorities:String(fields.priorities||'').trim(),eligibilityRequirements:String(fields.eligibilityRequirements||'').trim(),deadline:String(fields.deadline||'').trim()};
+}
+function requirementsFromContext(context,listing){
+ if(context&&context.sourceType==='pasted')return ensureRequirementIds({questions:[],attachments:[],deadlines:context.deadline?[{label:'Application deadline',date:context.deadline,time:''}]:[],questionsNote:'Pasted guidelines — confirm every item',source:'Pasted by user'});
+ const l=listing||LISTINGS.find(x=>x.id===(context&&context.listingId))||LISTINGS[0];
+ return ensureRequirementIds({questions:cloneJson(l.questions||[]),attachments:(l.attachments||[]).map(a=>typeof a==='string'?{text:a,label:'Required by the funder'}:cloneJson(a)),deadlines:cloneJson(l.deadlines||[]),questionsNote:l.questionsNote||'',source:l.officialLink});
+}
+function migratePromptAnswers(promptAnswers,requirements){
+ const out={};const questions=(requirements&&requirements.questions)||[];
+ if(!promptAnswers||typeof promptAnswers!=='object')return out;
+ Object.entries(promptAnswers).forEach(([key,value])=>{
+  let q=null;
+  if(questions.some(x=>x.id===key))q=questions.find(x=>x.id===key);
+  else if(/^\d+$/.test(key))q=questions[Number(key)];
+  if(!q){out[key]=cloneJson(value);return} // preserve unrecognized member work rather than discard it
+  if(Array.isArray(value)){
+   const components=classifyQuestion(q.text).components;const mapped={};
+   value.forEach((entry,i)=>{const c=components[i];mapped[c?c.id:'legacy-component-'+(i+1)]=cloneJson(entry)});
+   out[q.id]=mapped;
+  }else out[q.id]=cloneJson(value);
+ });
+ return out;
+}
+function normalizeProject(data){
+ data=cloneJson(data||{});const oldState=data.state||data||{};
+ const listing=LISTINGS.find(x=>x.id===oldState.listingId)||LISTINGS[0];
+ let context=oldState.funderContext||oldState.context||null;
+ if(!context){
+  const src=oldState.requirements&&oldState.requirements.source;
+  context=(oldState.sourceType==='pasted'||src==='Pasted by user')?pastedContext(oldState.pastedFields||{}):listingContext(listing);
+ }
+ if(context.sourceType==='listing'){const base=listingContext(LISTINGS.find(x=>x.id===context.listingId)||listing);context=Object.assign({},base,context,{deadlines:Array.isArray(context.deadlines)&&context.deadlines.length?context.deadlines:base.deadlines,questionCount:context.questionCount!=null?context.questionCount:base.questionCount})}
+ if(context.sourceType==='pasted')context=pastedContext(Object.assign({},context,{funder:context.funder&&!context.funder.startsWith('Funder not entered')?context.funder:'',program:context.program&&context.program!=='Program not entered'?context.program:'',serviceArea:Array.isArray(context.serviceArea)?context.serviceArea.join(', '):context.serviceArea,kindOfMoney:Array.isArray(context.kindOfMoney)?context.kindOfMoney.join(', '):context.kindOfMoney,awardMax:context.award&&context.award.max,matchRequired:context.match&&context.match.requiredKnown?context.match.required:'',priorities:context.priorities||context.beforeYouApply,eligibilityRequirements:context.eligibilityRequirements}));
+ let requirements=oldState.requirements?ensureRequirementIds(oldState.requirements):requirementsFromContext(context,listing);
+ if(context.sourceType==='pasted'&&context.deadline&&!(requirements.deadlines||[]).length)requirements.deadlines=[{id:'deadline-pasted-context',label:'Application deadline',date:context.deadline,time:''}];
+ const promptAnswers=migratePromptAnswers(oldState.promptAnswers||{},requirements);
+ const state=Object.assign({},oldState,{version:2,projectId:oldState.projectId||stableId('project'),projectName:oldState.projectName||'',sourceType:context.sourceType,listingId:context.sourceType==='listing'?context.listingId:oldState.listingId||listing.id,funderContext:context,requirements,promptAnswers,currentAnswers:oldState.currentAnswers||[],confirmed:!!oldState.confirmed,draftAnyway:!!oldState.draftAnyway,draftingStarted:!!(oldState.draftingStarted||oldState.confirmed||oldState.draftAnyway||Object.keys(promptAnswers).length),pasteText:oldState.pasteText||'',hasMemberWork:!!(oldState.hasMemberWork||oldState.edited),updatedAt:oldState.updatedAt||data.updatedAt||0});
+ return{version:2,state,org:data.org||oldState.org||{},draft:data.draft||oldState.draft||''};
+}
+function serializeProject(state,org,draft){return normalizeProject({state,org,draft})}
+function projectKey(project){const s=(project&&project.state)||{};return s.projectId||''}
+function meaningfulCurrentAnswers(answers){return (answers||[]).some(a=>String(a&&a.answer||'').replace(/\[(GAP|NOT APPLICABLE):[^\]]*\]/g,'').replace(/Amount requested: \$[\d,]+(?: toward a total project cost of \$[\d,]+)?\./g,'').replace(/Total project cost: \$[\d,]+\./g,'').trim()!=='')}
+function projectFingerprint(project){const p=serializeProject(project.state,project.org,project.draft);const c=cloneJson(p);if(c.state){delete c.state.updatedAt;delete c.state.untouchedFingerprint;delete c.state.hasMemberWork;delete c.state.edited;if(!meaningfulCurrentAnswers(c.state.currentAnswers))c.state.currentAnswers=[]}if(c.org)delete c.org.today;return JSON.stringify(c)}
+function meaningfulValue(v){if(v==null)return false;if(typeof v==='string')return v.trim()!=='';if(Array.isArray(v))return v.some(meaningfulValue);if(typeof v==='object')return Object.entries(v).some(([k,val])=>k!=='status'&&meaningfulValue(val));return !!v}
+function requirementsEdited(state){
+ if(!state||!state.requirements)return false;
+ const context=state.funderContext||{};let baseline=null;
+ if(context.sourceType==='listing'){const listing=LISTINGS.find(x=>x.id===context.listingId);if(listing)baseline=requirementsFromContext(listingContext(listing),listing)}
+ else if(context.sourceType==='pasted')baseline=requirementsFromContext(context);
+ if(!baseline)return meaningfulValue(state.requirements.questions)||meaningfulValue(state.requirements.attachments);
+ const strip=r=>JSON.stringify({questions:(r.questions||[]).map(q=>({text:q.text,limit:q.limit||null,unit:q.unit||''})),attachments:(r.attachments||[]).map(a=>({text:a.text,label:a.label})),deadlines:(r.deadlines||[]).map(d=>({label:d.label,date:d.date,time:d.time||''})),questionsNote:r.questionsNote||''});
+ return strip(state.requirements)!==strip(baseline);
+}
+function promptAnswersHaveWork(promptAnswers){
+ let found=false;
+ const visit=v=>{
+  if(found||v==null)return;
+  if(typeof v==='string'){if(v.trim())found=true;return}
+  if(Array.isArray(v)){v.forEach(visit);return}
+  if(typeof v==='object'){
+   if(v.status==='not-applicable'||String(v.value||'').trim()||String(v.reason||'').trim()){found=true;return}
+   Object.values(v).forEach(visit);
+  }
+ };
+ visit(promptAnswers||{});
+ return found;
+}
+function projectHasSubstantiveWork(project){
+ const p=project&&project.state?project:serializeProject(project&&project.state,project&&project.org,project&&project.draft);
+ const st=p.state||{};
+ if(st.projectName||st.pasteText||st.confirmed||st.draftAnyway||String(p.draft||'').trim())return true;
+ if(promptAnswersHaveWork(st.promptAnswers))return true;
+ if(requirementsEdited(st))return true;
+ if(st.sourceType==='pasted'&&st.funderContext&&(st.funderContext.eligibilityRequirements||st.funderContext.priorities||st.funderContext.deadline||(st.funderContext.funder&&!st.funderContext.funder.startsWith('Funder not entered'))))return true;
+ return false;
+}
+function projectHasMemberWork(project){
+ const p=project&&project.state?project:serializeProject(project&&project.state,project&&project.org,project&&project.draft);
+ const st=p.state||{},org=p.org||{};
+ if(st.hasMemberWork||st.edited||projectHasSubstantiveWork(p))return true;
+ if(st.untouchedFingerprint&&st.untouchedFingerprint===projectFingerprint(p))return false;
+ return Object.entries(org).some(([k,v])=>k!=='today'&&String(v||'').trim()!=='');
+}
+function isBlankProject(project){
+ const p=serializeProject(project.state,project.org,project.draft);const s=p.state||{};
+ // Work recognition takes precedence over any temporary untouched flag.
+ // A restored populated project must never be treated as blank merely
+ // because a prior session recorded a fingerprint for it.
+ if(s.hasMemberWork||s.edited||projectHasSubstantiveWork(p))return false;
+ if(s.untouchedFingerprint&&s.untouchedFingerprint===projectFingerprint(p))return true;
+ return !projectHasMemberWork(p);
+}
+function upsertSavedProject(projects,project,options){
+ options=options||{};const normalized=serializeProject(project.state,project.org,project.draft);const list=cloneJson(projects||[]);
+ const i=list.findIndex(x=>projectKey(x)===projectKey(normalized));
+ if(i>=0&&projectHasMemberWork(list[i])&&isBlankProject(normalized)){return list} // never overwrite a populated project with an empty one
+ if(i>=0){const changed=projectFingerprint(list[i])!==projectFingerprint(normalized);normalized.state.updatedAt=changed?(options.now||Date.now()):(list[i].state.updatedAt||normalized.state.updatedAt||0);list[i]=normalized}
+ else{normalized.state.updatedAt=normalized.state.updatedAt||options.now||Date.now();list.push(normalized)}
+ return list;
+}
+function archiveProjectToStore(projects,project,options){
+ options=options||{};const normalized=serializeProject(project.state,project.org,project.draft);const list=cloneJson(projects||[]);
+ const alreadySaved=list.some(x=>projectKey(x)===projectKey(normalized));
+ if(!options.force&&!alreadySaved&&isBlankProject(normalized))return{projects:list,archived:false,project:normalized};
+ return{projects:upsertSavedProject(list,normalized,options),archived:true,project:normalized};
+}
+function mostRecentProjectForListing(projects,listingId){
+ let best=null,bestIndex=-1;
+ (projects||[]).forEach((project,index)=>{const s=project&&project.state;if(!s||s.sourceType!=='listing'||s.listingId!==listingId)return;const stamp=Number(s.updatedAt||0);const bestStamp=best?Number(best.state.updatedAt||0):-1;if(!best||stamp>bestStamp||(stamp===bestStamp&&index>bestIndex)){best=project;bestIndex=index}});
+ return best;
+}
+function evaluatePastedGate(context,requirements,org,today){
+ const items=[];const add=(name,status,msg)=>items.push({name,status,msg,source:'Pasted guidelines — verify with the funder',verifiedOn:context.verifiedOn});
+ if(context.eligibilityRequirements)add('Eligibility','unknown','Eligibility unverified: review the pasted requirements and confirm with the funder — '+context.eligibilityRequirements);
+ else add('Eligibility','unknown','Eligibility unverified: no eligibility requirements were entered from the pasted guidelines. Confirm with the funder.');
+ const loc=String(org.location||'').toLowerCase();
+ if(!context.serviceArea.length)add('Service area','unknown','Service area unverified: none was entered from the pasted guidelines.');
+ else if(!loc)add('Service area','unknown','Confirm this first: enter location/service area.');
+ else if(context.serviceArea.some(a=>loc.includes(a.toLowerCase())))add('Service area','pass','Location appears inside the pasted service area: '+context.serviceArea.join(', ')+'.');
+ else add('Service area','hard','Location is outside the pasted service area: '+context.serviceArea.join(', ')+'.');
+ if(!context.kindOfMoney.length)add('Kind of money','unknown','Kind of money unverified: none was entered from the pasted guidelines.');
+ else if(!org.needKind)add('Kind of money','unknown','Confirm this first: select kind of money needed.');
+ else if(context.kindOfMoney.map(x=>x.toLowerCase()).includes(String(org.needKind).toLowerCase()))add('Kind of money','pass','Pasted guidelines support '+org.needKind+'.');
+ else add('Kind of money','hard','Pasted guidelines do not list '+org.needKind+'; they list '+context.kindOfMoney.join(', ')+'.');
+ const deadlines=[...((requirements&&requirements.deadlines)||[])].filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.date)).sort((a,b)=>a.date.localeCompare(b.date));
+ const next=deadlines.find(d=>d.date>=today);
+ if(!next)add('Deadline','unknown','Deadline unverified: no future dated deadline was entered from the pasted guidelines.');
+ else{const wd=workingDaysBetween(today,next.date);if(wd<10)add('Deadline','hard','Only '+wd+' working days to '+next.date+'; minimum preparation is 10 working days. Aim for a later cycle if one exists.');else add('Deadline','pass',wd+' working days to '+next.date+'.')}
+ if(context.award&&context.award.max!=null){if(!org.request)add('Award amount','unknown','Confirm this first: enter request amount; pasted maximum is '+money(context.award.max)+'.');else if(Number(org.request)>context.award.max)add('Award amount','hard','Request '+money(org.request)+' is above the pasted maximum of '+money(context.award.max)+'.');else add('Award amount','pass','Request is within the pasted maximum of '+money(context.award.max)+'.')}
+ else add('Award amount','unknown','Award maximum unverified: none was entered from the pasted guidelines.');
+ if(context.match&&context.match.requiredKnown)add('Match',context.match.required?'unknown':'pass',context.match.required?'A match is required in the pasted guidelines; confirm the amount and status.':'No match is required in the pasted guidelines.');
+ else add('Match','unknown','Match requirement unverified: not stated in the entered pasted-guideline fields.');
+ const hard=items.some(i=>i.status==='hard'),unknown=items.some(i=>i.status==='unknown');
+ return{items,verdict:hard?'Hard stop':unknown?'Confirm first':'Go',deadlines};
+}
+const QTYPES=[
+['Project name and amount',['project name and amount','amount requested']],
+['Project budget and other funding',['project budget and other funding','budget and other funding']],
+['Other funding',['other funding','funding secured or applied','other money']],
+['Financial situation',['financial situation','fiscal health']],
+['Mission',['mission']],
+['History',['history','accomplishments','track record']],
+['Geography',['geography','county','counties','area served']],
+['Accessibility',['accessibility','inclusion']],
+['Purpose',['purpose','request','summary statement','in one sentence']],
+['Project summary',['summary','overview','abstract','describe briefly']],
+['Need',['need','problem','why','gap','evidence']],
+['Beneficiaries',['serve','population','audience','participants','beneficiaries','demographics']],
+['Outcomes and evaluation',['outcomes','results','measure','evaluation','success','impact']],
+['Activities',['activities','design','describe the project','how','artists','staff']],
+['Organization',['organization','capacity']],
+['Collaboration',['partners','collaboration','community']],
+['Budget narrative',['budget','cost','expenses','financial']],
+['Sustainability',['sustain','after the grant','future','long term','long-term']]];
+function comp(id,label,prompt,opts){return Object.assign({id,label,prompt,required:true,allowNotApplicable:true,financial:false},opts||{})}
+function decomposeQuestion(text,type){
+ const t=String(text||'').toLowerCase();const out=[];const add=(id,label,prompt,opts)=>{if(!out.some(c=>c.id===id))out.push(comp(id,label,prompt,opts))};
+ if(t.includes('organization description')){
+  add('orgDescription','Organization description','Describe the organization in your own words.');
+  if(t.includes('mission'))add('mission','Mission','What is your mission, in one sentence?');
+  if(t.includes('history')){add('founded','Year founded','What year was the organization founded?');add('milestones','Key milestones','What are one or two key milestones?')}
+  add('pastResults','Capacity and past results','What past results show capacity to deliver this work?');
+  return out;
+ }
+ switch(type){
+ case 'Project name and amount':
+  add('projectName','Project name','What is the project name?');
+  add('amountRequested','Amount requested','What amount is requested from this funder?',{financial:true});
+  add('totalProjectCost','Total project cost','What is the total project cost?',{financial:true,required:false});
+  break;
+ case 'Project budget and other funding':
+  add('mainCosts','Main project costs','What are the main project costs?',{financial:true});
+  add('totalProjectCost','Total project cost','What is the total project cost?',{financial:true});
+  add('securedFunding','Other funding secured','What other funding is secured?',{financial:true});
+  add('pendingFunding','Other funding applied for or pending','What other funding has been applied for or is pending?',{financial:true});
+  add('amountRequested','Amount requested','What amount is requested from this funder?',{financial:true});
+  add('matchInHand','Match','Is the match in hand?',{financial:true,allowNotApplicable:false});
+  break;
+ case 'Other funding':
+  add('securedFunding','Other funding secured','What other funding is secured?',{financial:true});
+  add('pendingFunding','Other funding applied for or pending','What other funding has been applied for or is pending?',{financial:true});
+  add('matchInHand','Match','Is the match in hand?',{financial:true,allowNotApplicable:false});
+  break;
+ case 'Financial situation':
+  add('annualBudget','Annual budget and revenue','What is the annual budget, and what are the main revenue sources?',{financial:true});
+  add('revenueReserves','Reserves and cash flow','What reserves, cash-flow, deficit, or other financial facts should the funder know?',{financial:true});
+  add('projectFinancing','Project financing','What are the total project cost, amount requested, secured funding, and pending funding for this project?',{financial:true});
+  break;
+ case 'Mission':
+  add('mission','Mission','What is your mission, in one sentence?');
+  add('missionBeneficiaries','Who the mission serves','Whom does the mission serve?');
+  add('missionChange','Change sought','What change does the mission seek?');
+  break;
+ case 'History':
+  add('founded','Year founded','What year was the organization founded?');
+  add('milestones','Key milestones','What are one or two key milestones?');
+  add('pastResults','Past results','What past results show you can deliver this work?');
+  break;
+ case 'Geography':
+  add('geographyPlaces','Places served','Which counties or places will be served?');
+  add('geographyCount','People or households benefiting there','How many people or households there will benefit?');
+  add('localImpact','Local need or impact','What local need or impact is specific to that area?');
+  break;
+ case 'Accessibility':
+  add('accessMethod','How people access services','How do people access your services?');
+  add('accessBarriers','Barriers removed','What barriers do you remove?');
+  add('inclusionSteps','Inclusion steps','How do you include people who are often excluded?');
+  break;
+ case 'Purpose':
+  add('purposeUse','What the money will pay for','What will the money pay for?');
+  add('purposeBeneficiaries','Who benefits','Who benefits?');
+  add('purposeChange','What changes','What changes as a result?');
+  break;
+ case 'Project summary':
+  add('summaryWhat','What you will do','What will you do?');
+  add('summaryWhom','For whom','For whom will you do it?');
+  add('summaryWhere','Where','Where will it take place?');
+  add('projectStart','Project start date','What is the project start date?');
+  add('projectEnd','Project end date','What is the project end date?');
+  break;
+ case 'Need':
+  add('problem','Problem or need','What problem or community need do you see?');
+  add('needIdentification','How the need was identified','How was this need identified? Name the method or source of identification, separately from statistics showing the need.');
+  add('needEvidence','Evidence or statistics','What number, statistic, or other evidence shows the need?');
+  add('affected','Who is affected and how many','Who is affected, and how many?');
+  break;
+ case 'Beneficiaries':
+  add('beneficiariesWho','Who takes part','Who takes part?');
+  add('beneficiaryCount','How many','How many?');
+  if(/demograph|characteristic|age|income|race|ethnic|gender|disabil|language/.test(t))add('demographics','Demographics','What are the demographics or characteristics of the people served that this funder asks for and your organization actually tracks? Do not guess.');
+  add('reachedOrChosen','How reached or chosen','How are they reached or chosen?');
+  break;
+ case 'Outcomes and evaluation':
+  add('outcomeChange','What will be different','What will be different afterwards?');
+  add('measurementMethod','How you will measure it','How will you measure it?');
+  add('measurementTiming','When you will measure it','When will you measure it?');
+  add('target','Target','What target number?');
+  break;
+ case 'Activities':
+  add('activitySteps','Activities step by step','What will happen, step by step?');
+  add('activityLeads','Who leads each part','Who leads each part?');
+  add('activityWhere','Where','Where will the activities take place?');
+  add('projectStart','Project start date','What is the project start date?');
+  add('projectEnd','Project end date','What is the project end date?');
+  add('sessionsEventsPeople','Sessions, events, or people','How many sessions, events or people?');
+  break;
+ case 'Organization':
+  add('orgStructure','Delivery structure','How is the organization structured to deliver this?');
+  add('staffVolunteers','Staff or volunteers','What staff or volunteers will do the work?');
+  add('systems','Delivery and reporting systems','What systems support delivery and reporting?');
+  break;
+ case 'Collaboration':
+  add('partnersAndRoles','Partners and roles','Who are the partners, and what does each do?');
+  add('writtenAgreements','Written agreements','Is anything in writing?');
+  break;
+ case 'Budget narrative':
+  add('mainCosts','Main costs','What are the main costs?',{financial:true});
+  add('totalProjectCost','Total project cost','What is the total project cost?',{financial:true});
+  add('securedFunding','Other funding secured','What other funding is secured?',{financial:true});
+  add('pendingFunding','Other funding applied for or pending','What other funding has been applied for or is pending?',{financial:true});
+  add('amountRequested','Amount requested','What amount is requested from this funder?',{financial:true});
+  add('matchInHand','Match','Is the match in hand?',{financial:true,allowNotApplicable:false});
+  break;
+ case 'Sustainability':
+  add('continuation','Continuation after the grant','How will the work continue after the grant?');
+  add('otherIncome','Other supporting income','What other income supports it?',{financial:true});
+  break;
+ default:
+  add('answerOwnWords','Answer','Answer this question in your own words.');
+ }
+ // A composite question can explicitly ask for components outside its primary type.
+ if(/demograph/.test(t)&&!out.some(c=>c.id==='demographics'))add('demographics','Demographics','What are the demographics or characteristics of the people served that this funder asks for and your organization actually tracks? Do not guess.');
+ if(/(start|begin).{0,30}(end|finish|complete)|(end|finish|complete).{0,30}(start|begin)|over what dates|project dates|timeline|duration/.test(t)){
+  if(!out.some(c=>c.id==='projectStart'))add('projectStart','Project start date','What is the project start date?');
+  if(!out.some(c=>c.id==='projectEnd'))add('projectEnd','Project end date','What is the project end date?');
+ }
+ return out;
+}
+function classifyQuestion(text){
+ const t=String(text||'').toLowerCase();let type='Other';
+ if(t.includes('organization description'))type='Organization';
+ else{for(const[name,keys]of QTYPES){if(keys.some(k=>t.includes(k))){type=name;break}}}
+ const components=decomposeQuestion(text,type);
+ return{type,components,prompts:components.map(c=>c.prompt)};
+}
+function cleanFragment(v){return String(v||'').trim().replace(/\s+/g,' ').replace(/\.+$/,'')}
+function sentence(v){const t=cleanFragment(v);if(!t)return '';return t+(/[.!?]$/.test(t)?'':'.')}
+function normalizeEntry(entry){
+ if(entry&&typeof entry==='object'&&!Array.isArray(entry))return{value:String(entry.value||'').trim(),status:entry.status||(String(entry.value||'').trim()?'answered':'missing'),reason:String(entry.reason||'').trim()};
+ const value=String(entry||'').trim();return{value,status:value?'answered':'missing',reason:''};
+}
+function entryFor(promptAnswers,qi,component,index,question){
+ const qa=(promptAnswers||{})[question&&question.id]!==undefined?(promptAnswers||{})[question.id]:(promptAnswers||[])[qi];
+ if(Array.isArray(qa))return normalizeEntry(qa[index]);
+ if(qa&&typeof qa==='object')return normalizeEntry(qa[component.id]);
+ return normalizeEntry('');
+}
+function structuredValue(component,structured){
+ structured=structured||{};const has=v=>v!==undefined&&v!==null&&String(v).trim()!=='';
+ switch(component.id){
+  case 'projectName':return has(structured.projectName)?String(structured.projectName).trim():'';
+  case 'amountRequested':return has(structured.request)?'Amount requested: '+money(structured.request):'';
+  case 'totalProjectCost':return has(structured.projectCost)?'Total project cost: '+money(structured.projectCost):'';
+  case 'annualBudget':return has(structured.budget)?'Annual budget: '+money(structured.budget):'';
+  case 'securedFunding':return has(structured.securedFunding)?'Secured funding: '+money(structured.securedFunding):'';
+  case 'pendingFunding':return has(structured.pendingFunding)?'Pending funding: '+money(structured.pendingFunding):'';
+  case 'projectFinancing':{
+   const bits=[];if(has(structured.projectCost))bits.push('total project cost '+money(structured.projectCost));if(has(structured.request))bits.push('amount requested '+money(structured.request));if(has(structured.securedFunding))bits.push('secured funding '+money(structured.securedFunding));if(has(structured.pendingFunding))bits.push('pending funding '+money(structured.pendingFunding));
+   return bits.length?'Project financing: '+bits.join('; '):'';
+  }
+  case 'beneficiaryCount':case 'geographyCount':return has(structured.headcount)?String(structured.headcount):'';
+  case 'summaryWhere':case 'activityWhere':case 'geographyPlaces':return has(structured.location)?String(structured.location).trim():'';
+  case 'projectStart':return has(structured.projectStart)?String(structured.projectStart).trim():'';
+  case 'projectEnd':return has(structured.projectEnd)?String(structured.projectEnd).trim():'';
+  default:return '';
+ }
+}
+function resolveComponents(question,promptAnswers,qi,structured){
+ structured=structured||{};const c=classifyQuestion(question.text);
+ return c.components.filter(component=>component.id!=='matchInHand'||structured.matchRequired===true).map(component=>{
+  const index=c.components.indexOf(component);const entry=entryFor(promptAnswers,qi,component,index,question);
+  let value=entry.value,status=entry.status;let prompt=component.prompt,label=component.label;
+  if(status==='not-applicable'&&component.allowNotApplicable===false){status=value?'answered':'missing'}
+  if(component.id==='matchInHand'&&status!=='not-applicable'){
+   const amount=structured.matchAvailable,statusWord=String(structured.matchStatus||'').trim().toLowerCase();
+   if(!value&&amount!==undefined&&String(amount).trim()!==''){
+    if(statusWord&&statusWord!=='unknown'){value='Match available: '+money(amount)+'; status: '+statusWord;status='answered'}
+    else{label='Match status';prompt='Match amount entered is '+money(amount)+'. Is it secured, pledged, or pending?';status='missing'}
+   }else if(!value){prompt='What match amount is available, and is it secured, pledged, or pending?'}
+  }
+  if(status!=='not-applicable'&&!value&&component.id!=='matchInHand'){value=structuredValue(component,structured);if(value)status='answered'}
+  if(status!=='not-applicable')status=value?'answered':'missing';
+  return Object.assign({},component,{label,prompt,value,status,reason:entry.reason||'',promptIndex:index,questionId:question.id||null});
+ });
+}
+function collectOutstanding(requirements,promptAnswers,structured){
+ const missing=[],notApplicable=[];
+ (requirements.questions||[]).forEach((q,qi)=>{
+  resolveComponents(q,promptAnswers,qi,structured).forEach(component=>{
+   const item={questionIndex:qi,questionId:q.id||null,question:q.text,componentId:component.id,label:component.label,prompt:component.prompt,status:component.status,reason:component.reason};
+   if(component.required&&component.status==='missing')missing.push(item);
+   if(component.status==='not-applicable')notApplicable.push(item);
+  });
+ });
+ return{missing,notApplicable};
+}
+function financialPreservationSentences(type,structured,answer){
+ structured=structured||{};const has=v=>v!==undefined&&v!==null&&String(v).trim()!=='';
+ // Relevance rule: preserve a financial fact only in an answer whose question
+ // asks for that fact. Other-funding-only answers never receive the current
+ // request or total project cost; project-budget answers never receive the
+ // organization annual budget unless the question asks for it.
+ if(type!=='Financial situation')return[];
+ const facts=[];
+ if(has(structured.projectCost))facts.push(['total project cost','Total project cost: '+money(structured.projectCost)+'.']);
+ if(has(structured.request))facts.push(['amount requested','Amount requested from this funder: '+money(structured.request)+'.']);
+ if(has(structured.securedFunding))facts.push(['secured funding','Secured funding: '+money(structured.securedFunding)+'.']);
+ if(has(structured.pendingFunding))facts.push(['pending funding','Pending funding: '+money(structured.pendingFunding)+'.']);
+ return facts.filter(([label,s])=>!answer.toLowerCase().includes(label)&&!answer.includes(s.replace(/\.$/,''))).map(([,s])=>s);
+}
+function proseComponents(components){
+ return components.map(component=>{
+  if(component.status==='answered')return sentence(component.value);
+  if(component.status==='not-applicable')return '[NOT APPLICABLE: '+component.label+(component.reason?' — '+component.reason:'')+']';
+  return '[GAP: '+component.label+' — '+component.prompt+']';
+ }).join(' ').replace(/\[GAP: undefined\]/g,'[GAP: information needed for this question]');
+}
+function buildAnswers(requirements,promptAnswers,structured){
+ structured=structured||{};
+ const types=requirements.questions.map(q=>classifyQuestion(q.text));
+ let amountIndex=types.findIndex(c=>c.type==='Project name and amount');
+ if(amountIndex<0)amountIndex=types.findIndex(c=>c.type==='Project budget and other funding'||c.type==='Budget narrative');
+ if(amountIndex<0)amountIndex=types.findIndex(c=>c.type==='Purpose');
+ const matchRequired=structured.matchRequired===true;
+ return requirements.questions.map((q,qi)=>{
+  const c=types[qi];const components=resolveComponents(q,promptAnswers,qi,structured);
+  let answer=proseComponents(components);
+  const raw=(promptAnswers&&(promptAnswers[q.id]!==undefined?promptAnswers[q.id]:promptAnswers[qi]))||[];
+  if(Array.isArray(raw))raw.slice(c.components.length).map(x=>normalizeEntry(x).value).filter(Boolean).forEach(x=>{answer+=(answer?' ':'')+sentence(x)});
+  else if(raw&&typeof raw==='object')Object.entries(raw).filter(([k])=>k.startsWith('legacy-component-')).forEach(([,x])=>{const v=normalizeEntry(x).value;if(v)answer+=(answer?' ':'')+sentence(v)});
+  // Preserve relevant financial facts in every financial answer that asks for
+  // them, even when the same facts appear in another answer. Completeness of
+  // each funder answer takes priority over avoiding repetition.
+  const preserve=financialPreservationSentences(c.type,structured,answer);
+  if(preserve.length){
+   const addition=preserve.join(' ');const count=q.unit==='words'?answer.split(/\s+/).filter(Boolean).length:answer.length;
+   const addCount=q.unit==='words'?addition.split(/\s+/).filter(Boolean).length:addition.length;
+   if(!q.limit||q.unit==='pages'||count+1+addCount<=q.limit)answer+=(answer?' ':'')+addition;
+  }
+  let amountNote='';
+  const amountAlready=components.some(component=>component.id==='amountRequested'&&component.status==='answered')||answer.includes('Amount requested');
+  if(qi===amountIndex&&structured.request&&!amountAlready){
+   const amt='Amount requested: '+money(structured.request)+(structured.projectCost?' toward a total project cost of '+money(structured.projectCost):'')+(matchRequired?'. A 1:1 match of '+money(structured.request)+' is required':'')+'.';
+   const count=q.unit==='words'?answer.split(/\s+/).filter(Boolean).length:answer.length;
+   const amtCount=q.unit==='words'?amt.split(/\s+/).filter(Boolean).length:amt.length;
+   const fits=!q.limit||q.unit==='pages'||count+1+amtCount<=q.limit;
+   if(fits&&!(c.type==='Purpose'&&q.limit&&q.limit<=500))answer+=(answer?' ':'')+amt;
+   else amountNote='Enter the amount in the portal\'s amount field ('+money(structured.request)+(matchRequired?', with the required 1:1 match':'')+'); it was not added to this short-limit answer.';
+  }else if(amountIndex<0&&qi===0&&structured.request){
+   amountNote='Enter the amount in the portal\'s amount field ('+money(structured.request)+(matchRequired?', with the required 1:1 match':'')+'); no question in this draft asks for the amount.';
+  }
+  return{questionId:q.id||null,question:q.text,limit:q.limit,unit:q.unit,type:c.type,components,answer,amountNote};
+ });
+}
+function buildAiPrompt(listing,requirements,answers,promptAnswers,org,onlyIndex){
+ org=org||{};const structured=Object.assign({},org,{matchRequired:listing.match&&listing.match.required===true});
+ const qs=requirements.questions.map((q,i)=>({q,i})).filter(x=>onlyIndex==null||x.i===onlyIndex);
+ const deadlines=(requirements.deadlines||[]).map(d=>d.label+': '+d.date+(d.time?' '+d.time:'')).join('; ')||'[NEEDS: deadline]';
+ const fact=(label,value,fmt)=>'- '+label+': '+(value!==undefined&&value!==null&&String(value).trim()!==''?(fmt?fmt(value):value):'[NEEDS: '+label.toLowerCase()+']');
+ const facts=[
+  fact('Organization name',org.orgName),fact('Project name',org.projectName),
+  ...((org.projectStart||requirements.questions.some(q=>classifyQuestion(q.text).components.some(c=>c.id==='projectStart')))?[fact('Project start date',org.projectStart)]:[]),
+  ...((org.projectEnd||requirements.questions.some(q=>classifyQuestion(q.text).components.some(c=>c.id==='projectEnd')))?[fact('Project end date',org.projectEnd)]:[]),
+  fact('Annual budget',org.budget,v=>money(v)),fact('Request amount',org.request,v=>money(v)),
+  fact('Total project cost',org.projectCost,v=>money(v)),
+  ...(org.securedFunding!==undefined&&String(org.securedFunding).trim()!==''?[fact('Secured funding',org.securedFunding,v=>money(v))]:[]),
+  ...(org.pendingFunding!==undefined&&String(org.pendingFunding).trim()!==''?[fact('Pending funding',org.pendingFunding,v=>money(v))]:[]),
+  ...(org.matchAvailable!==undefined&&String(org.matchAvailable).trim()!==''?[fact('Match available',org.matchAvailable,v=>money(v)),fact('Match funding status',org.matchStatus)]:[]),
+  ...(org.overhead!==undefined&&String(org.overhead).trim()!==''?[fact('Unfunded overhead',org.overhead,v=>money(v))]:[]),
+  fact('People served / headcount',org.headcount),fact('Location / service area',org.location),
+  fact('Kind of money needed',org.needKind),fact('501(c)(3) status',org.taxStatus),
+  fact('Fiscal sponsor',org.fiscal),fact('Years operating / relevant history',org.years),
+  fact('First-time applicant',org.firstTime)
+ ].join('\n');
+ const priorities=listing.priorities||listing.beforeYouApply||'[NEEDS: funder priorities — check the funder page]';
+ const outstanding=collectOutstanding(requirements,promptAnswers,structured);
+ const outstandingText='\n\nOutstanding information before copying:\n'+
+  (outstanding.missing.length?outstanding.missing.map(x=>'- Missing — Question '+(x.questionIndex+1)+' ('+x.question+'): '+x.label+' — '+x.prompt).join('\n'):'- No missing required question components.')+
+  (outstanding.notApplicable.length?'\n'+outstanding.notApplicable.map(x=>'- Not applicable — Question '+(x.questionIndex+1)+' ('+x.question+'): '+x.label+(x.reason?' — '+x.reason:'')).join('\n'):'');
+ let out='Polish this grant draft using only the facts given. Plain, confident language. No headings or notes to the writer inside answers. Tailor emphasis to what this funder looks for, without adding facts. Do not mark a fact in Organization and request facts as missing.\n\nFunder: '+listing.funder+' — '+listing.program+'\nDeadline: '+deadlines+'\nWhat this funder looks for: '+priorities+'\n\nOrganization and request facts:\n'+facts+outstandingText+'\n\nInstructions:\n1. Use only the facts given. Do not invent numbers, names, partners, places, outcomes or dates.\n2. Do not state or imply growth, decline, trends or change over time unless the facts say so.\n3. Do not rank or compare (for example “biggest”, “most”, “only”, “leading”) unless the facts say so.\n4. Do not generalize beyond this organization (for example “rural households often…”) unless the facts say so.\n5. Do not assign roles, responsibilities, order or causes that the facts do not state.\n6. Describe targets and plans as aims (“aims to”, “plans to”), never as certain results.\n7. Keep the facts’ own status words (secured, pending, requested, planned); do not upgrade them.\n8. Answer every component of every question. If a component is missing, write [NEEDS: component] for that component, even when other parts are answered. If a component is marked not applicable, omit it unless the funder requires a statement that it does not apply.\n9. When a fact fits more than one question, state it fully once and refer to it briefly elsewhere, except relevant financial facts and other facts a question explicitly asks for: include those in each answer that asks for them, restated briefly, rather than omitting them to avoid repetition. Never repeat a sentence word for word.\n10. Keep each answer within its limit. Include a financial fact only where the question asks for it, even if it also appears elsewhere. Do not insert the current request or total project cost into an other-funding-only answer, and do not insert the organization annual budget into a project budget answer unless asked. Leave the request for the portal amount field when no question asks for it.\n11. Before replying, check every sentence: could the member point to the fact it comes from? If not, delete it or mark it [NEEDS: …].\n';
+ qs.forEach(({q,i})=>{
+  const components=resolveComponents(q,promptAnswers,i,structured);
+  out+='\nQuestion '+(i+1)+': '+q.text+'\nLimit: '+(q.limit?q.limit+' '+q.unit:'not stated')+'\nQuestion components and interview answers:\n'+components.map(component=>{
+   if(component.status==='answered')return '- ['+component.label+'] '+component.prompt+' '+component.value;
+   if(component.status==='not-applicable')return '- ['+component.label+'] [NOT APPLICABLE: member confirmed'+(component.reason?' — '+component.reason:'')+']';
+   return '- ['+component.label+'] '+component.prompt+' [NEEDS: '+component.label+']';
+  }).join('\n')+'\nTemplate draft:\n'+((answers[i]||{}).answer||'[NEEDS: draft]')+'\n';
+ });
+ return out;
+}
+function draftChecks(answers,requirements,listing){
+ const checks=[];const seen=new Map();
+ answers.forEach((a,i)=>{
+  const count=a.unit==='words'?a.answer.split(/\s+/).filter(Boolean).length:a.answer.length;
+  if(a.limit&&a.unit!=='pages'&&count>a.limit)checks.push({level:'hard',msg:`Question ${i+1}: cut ${count-a.limit} ${a.unit} before pasting. Counted with spaces. Leave room: forms count differently.`});
+  if(a.limit&&a.unit!=='pages'&&count<a.limit*.2)checks.push({level:'warn',msg:`Question ${i+1}: this answer is much shorter than the funder allows (${count} of ${a.limit}). Add what the question asks for.`});
+  (a.components||[]).forEach(component=>{
+   if(component.required&&component.status==='missing')checks.push({level:'warn',msg:`Question ${i+1}: missing component — ${component.label}. ${component.prompt}`});
+   if(component.status==='not-applicable')checks.push({level:'info',msg:`Question ${i+1}: not applicable — ${component.label}${component.reason?' ('+component.reason+')':''}.`});
+  });
+  if(!(a.components||[]).length){const gaps=(a.answer.match(/\[GAP:/g)||[]).length;if(gaps)checks.push({level:'warn',msg:`Question ${i+1}: ${gaps} gaps still need a fact or figure.`})}
+  a.answer.split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(s=>s.length>25&&!s.startsWith('[GAP')&&!s.startsWith('[NOT APPLICABLE')).forEach(s=>{
+   const financialSentence=/\$\d/.test(s)&&/(budget|request|project cost|secured|pending|funding|match|revenue|reserve)/i.test(s);
+   if(financialSentence)return; // Required financial facts may repeat across answers.
+   if(seen.has(s)&&seen.get(s)!==i)checks.push({level:'warn',msg:`Repeated sentence in Questions ${seen.get(s)+1} and ${i+1}: “${s}”`});else seen.set(s,i);
+  });
+ });
+ const amounts=[...new Set(answers.flatMap(a=>[...a.answer.matchAll(/\$\d{1,3}(?:,\d{3})*(?:\.\d+)?|\$\d+(?:\.\d+)?/g)].map(x=>x[0])))];
+ checks.push({level:'info',msg:'Amounts found in draft: '+(amounts.join(', ')||'none')+'. Confirm request, total, match and headcount agree everywhere.'});
+ const ds=[...(requirements.deadlines||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ if(ds.length)checks.push({level:'info',msg:(ds.length>1?ds.length+' deadlines: ':'Deadline: ')+ds.map(d=>d.label+' '+d.date+(d.time?' '+d.time:'')).join('; ')+'.'});
+ if(listing&&listing.funderType==='federal')checks.push({level:'warn',msg:'Confirm Login.gov, SAM.gov and Grants.gov are active.'});
+ return checks;
+}
+/* CORE-END */
+if(typeof module!=='undefined')module.exports={LISTINGS,workingDaysBetween,prepBand,evaluateGate,evaluatePastedGate,financialFit,parseGuidelines,classifyQuestion,decomposeQuestion,resolveComponents,collectOutstanding,buildAnswers,draftChecks,buildAiPrompt,stableId,ensureRequirementIds,listingContext,pastedContext,requirementsFromContext,migratePromptAnswers,normalizeProject,serializeProject,upsertSavedProject,isBlankProject,archiveProjectToStore,mostRecentProjectForListing,projectFingerprint,promptAnswersHaveWork,projectHasSubstantiveWork,projectHasMemberWork};
+
+let state=normalizeProject({state:{listingId:'wycf',requirements:null,promptAnswers:{},currentAnswers:[]}}).state;let savedProjects=[];
+const $=id=>document.getElementById(id);
+function currentListing(){return state.funderContext||listingContext(LISTINGS[0])}
+function isPasted(){return state.sourceType==='pasted'||(state.funderContext&&state.funderContext.sourceType==='pasted')}
+function requirementsFromListing(l){return requirementsFromContext(listingContext(l),l)}
+function syncPastedContextFromForm(){if(!isPasted())return;state.funderContext=pastedContext({funder:$('pastedFunder').value,program:$('pastedProgram').value,deadline:$('pastedDeadline').value,priorities:$('pastedPriorities').value,eligibilityRequirements:$('pastedEligibility').value,serviceArea:$('pastedServiceArea').value,kindOfMoney:$('pastedKind').value,awardMax:$('pastedAwardMax').value,matchRequired:$('pastedMatchRequired').value});state.sourceType='pasted';state.pasteText=$('paste').value}
+function fillPastedForm(){const c=state.funderContext||{};$('paste').value=state.pasteText||'';$('pastedFunder').value=c.funder&&!c.funder.startsWith('Funder not entered')?c.funder:'';$('pastedProgram').value=c.program&&c.program!=='Program not entered'?c.program:'';$('pastedDeadline').value=c.deadline||'';$('pastedPriorities').value=c.priorities||c.beforeYouApply||'';$('pastedEligibility').value=c.eligibilityRequirements||'';$('pastedServiceArea').value=(c.serviceArea||[]).join(', ');$('pastedKind').value=(c.kindOfMoney||[]).join(', ');$('pastedAwardMax').value=c.award&&c.award.max!=null?c.award.max:'';$('pastedMatchRequired').value=c.match&&c.match.requiredKnown?(c.match.required?'yes':'no'):''}
+function orgFromForm(){const o={};['orgName','projectName','budget','request','projectCost','matchAvailable','matchStatus','securedFunding','pendingFunding','projectStart','projectEnd','overhead','hours','rate','headcount','location','needKind','taxStatus','fiscal','years','prior','federalReg','firstTime','attachmentsReady','today'].forEach(id=>o[id]=$(id).value);return o}
+function prepareProjectForSave(project){
+ const p=serializeProject(project.state,project.org,project.draft);
+ const fingerprint=projectFingerprint(p);
+ const edited=!!(p.state.hasMemberWork||p.state.edited||projectHasSubstantiveWork(p)||(p.state.untouchedFingerprint&&p.state.untouchedFingerprint!==fingerprint));
+ p.state.hasMemberWork=edited;
+ if(edited)delete p.state.untouchedFingerprint;
+ return p;
+}
+function currentProjectSnapshot(){
+ syncRequirements();syncPastedContextFromForm();
+ state.confirmed=$('confirmAll').checked;state.draftAnyway=$('draftAnyway').checked;
+ const project=prepareProjectForSave({state,org:orgFromForm(),draft:$('draft').value});
+ state=project.state;
+ return project;
+}
+function persistProjectAndStore(project,projects){
+ try{
+  localStorage.setItem('ledgerWrenGrantStagingProjectsDec25',JSON.stringify(projects));
+  localStorage.setItem('ledgerWrenGrantStagingDec24',JSON.stringify(project));
+  return true;
+ }catch(e){return false}
+}
+function save(){
+ try{
+  const project=currentProjectSnapshot();
+  return persistProjectAndStore(project,savedProjects);
+ }catch(e){return false}
+}
+function renderSavedProjects(){$('savedProjects').innerHTML=savedProjects.length?savedProjects.map((x,i)=>`<option value="${i}">${escapeHtml(x.state.projectName||x.org.orgName||x.state.funderContext.funder||'Saved project')} — ${escapeHtml(x.state.funderContext.funder||'')}</option>`).join(''):'<option value="">No saved projects yet</option>'}
+function applyProject(data,options){
+ const project=normalizeProject(data);state=project.state;
+ if(options&&options.markTouched)state.hasMemberWork=true;
+ if(projectHasSubstantiveWork(project))state.hasMemberWork=true;
+ if(state.hasMemberWork)delete state.untouchedFingerprint;
+ ['orgName','projectName','budget','request','projectCost','matchAvailable','matchStatus','securedFunding','pendingFunding','projectStart','projectEnd','overhead','hours','rate','headcount','location','needKind','taxStatus','fiscal','years','prior','federalReg','firstTime','attachmentsReady'].forEach(id=>{if($(id))$(id).value=''});
+ Object.entries(project.org||{}).forEach(([k,v])=>{if($(k))$(k).value=v});
+ $('listing').value=state.listingId||'wycf';$('draft').value=project.draft||'';
+ $('confirmAll').checked=!!state.confirmed;$('draftAnyway').checked=!!state.draftAnyway;
+ fillPastedForm();renderListingInfo();renderRequirements();
+ if(state.draftingStarted)renderPrompts();else{$('prompts').innerHTML='';$('buildBtn').disabled=true}
+ renderCopyPanel();
+ if(!state.hasMemberWork&&!state.untouchedFingerprint)state.untouchedFingerprint=projectFingerprint({state,org:orgFromForm(),draft:$('draft').value});
+ save();
+}
+function archiveCurrentProject(options){
+ options=options||{};
+ const before=cloneJson(savedProjects);
+ let project;
+ try{project=currentProjectSnapshot()}catch(e){project=null}
+ if(!project){
+  if(options.notify!==false)alert('Your current project could not be saved, so the switch was stopped. Your work is still on this page.');
+  return{projects:before,archived:false,project:null,ok:false};
+ }
+ const result=archiveProjectToStore(before,project,options);
+ const currentToPersist=result.archived?result.project:project;
+ if(!persistProjectAndStore(currentToPersist,result.projects)){
+  savedProjects=before;renderSavedProjects();
+  if(options.notify!==false)alert('Your current project could not be saved, so the switch was stopped. Your work is still on this page.');
+  return{projects:before,archived:false,project,ok:false};
+ }
+ savedProjects=result.projects;renderSavedProjects();
+ return Object.assign({},result,{ok:true});
+}
+function renderListingInfo(){const l=currentListing();
+ if(isPasted()){$('listingInfo').innerHTML=`<strong>Pasted-guidelines project: ${escapeHtml(l.funder)} — ${escapeHtml(l.program)}</strong><br>Separate from built-in listings. Eligibility is unverified until you confirm it with the funder.${l.priorities?'<br>Priorities: '+escapeHtml(l.priorities):''}${l.eligibilityRequirements?'<br>Eligibility entered: '+escapeHtml(l.eligibilityRequirements):'<br>Eligibility requirements: not entered — unverified.'}`;return}
+ $('listingInfo').innerHTML=`<strong>${l.funder} — ${l.program}</strong><br>Funder type: ${l.funderType}; cycle: ${l.cycleStatus}; verified ${l.verifiedOn}.<br>Service area: ${l.serviceArea.join(', ')}. Kind: ${l.kindOfMoney.join(', ')}. Award typical ${money(l.award.typicalMin)}–${money(l.award.typicalMax)}. Deadlines: ${(l.deadlines||[]).length?(l.deadlines||[]).map(d=>d.label+' '+d.date+(d.time?' '+d.time:'')).join('; '):'none recorded / next cycle not announced'}. Match: ${l.match.required?l.match.ratio+':1':'none stated as required'}. Overhead: ${l.overhead}.<br>Before you apply: ${l.beforeYouApply}${l.attachmentSourceNote?'<br>'+l.attachmentSourceNote:''}<br><a href="${l.officialLink}" target="_blank" rel="noopener">Verify on the funder's page</a>`}
+function startListingProject(listingId){
+ const archived=archiveCurrentProject();if(!archived.ok){$('listing').value=state.listingId||'wycf';return false}
+ const existing=mostRecentProjectForListing(savedProjects,listingId);
+ if(existing){applyProject(existing);return}
+ const listing=LISTINGS.find(x=>x.id===listingId)||LISTINGS[0];const context=listingContext(listing);
+ state=normalizeProject({state:{listingId:listing.id,sourceType:'listing',funderContext:context,requirements:requirementsFromContext(context,listing),promptAnswers:{},currentAnswers:[]},org:orgFromForm(),draft:''}).state;
+ $('draft').value='';$('confirmAll').checked=false;$('draftAnyway').checked=false;$('prompts').innerHTML='';renderListingInfo();renderRequirements();renderCopyPanel();state.hasMemberWork=false;state.untouchedFingerprint=projectFingerprint({state,org:orgFromForm(),draft:$('draft').value});save();return true;
+}
+function renderRequirements(){const r=state.requirements;if(!r)return;let h='';
+ if(r.questionsNote)h+=`<p class="warn">${r.questionsNote}. Add questions manually after checking the funder's portal/page.</p>`;
+ h+='<h3>Questions</h3>';r.questions.forEach((q,i)=>{h+=`<div class="req"><label>Question ${i+1} <input data-q="${q.id}" value="${escapeHtml(q.text)}"></label><label>Limit <input data-qlimit="${q.id}" type="number" value="${q.limit||''}"></label><label>Unit <select data-qunit="${q.id}"><option ${q.unit==='characters'?'selected':''}>characters</option><option ${q.unit==='words'?'selected':''}>words</option><option ${q.unit==='pages'?'selected':''}>pages</option></select></label><span class="small">Source: Required by the funder${q.confidence?' · parser confidence: '+q.confidence:''} · type: ${classifyQuestion(q.text).type}<br>Components: ${classifyQuestion(q.text).components.map(c=>escapeHtml(c.label)).join('; ')}</span><br><button data-upq="${q.id}">Move up</button><button data-delq="${q.id}">Remove</button></div>`});
+ if(!r.questions.length)h+='<p class="warn">Not found: add questions or confirm there are none.</p>';
+ h+='<h3>Attachments</h3>';r.attachments.forEach((a,i)=>{h+=`<div class="req"><label>Attachment ${i+1} <input data-a="${a.id}" value="${escapeHtml(a.text)}"></label><label>Label <select data-alabel="${a.id}"><option ${a.label==='Required by the funder'?'selected':''}>Required by the funder</option><option ${a.label.startsWith('Commonly')?'selected':''}>Commonly requested: check the guidelines</option><option ${a.label.startsWith('You said')?'selected':''}>You said you have this</option></select></label><button data-upa="${a.id}">Move up</button><button data-dela="${a.id}">Remove</button></div>`});
+ if(!r.attachments.length)h+='<p class="warn">Not found: add attachments or confirm there are none.</p>';
+ h+='<h3>Deadlines</h3>';r.deadlines.forEach((d,i)=>{h+=`<div class="req"><label>Label <input data-dlabel="${d.id}" value="${escapeHtml(d.label)}"></label><label>Date <input data-ddate="${d.id}" value="${escapeHtml(d.date)}"></label><label>Time / zone <input data-dtime="${d.id}" value="${escapeHtml(d.time||'')}"></label><button data-deld="${d.id}">Remove</button></div>`});
+ if(!r.deadlines.length)h+='<p class="warn">Not found: add deadline or confirm there is none.</p>';
+ $('requirements').innerHTML=h;bindRequirementEvents();updateDraftGate();save()}
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function syncRequirements(){const r=state.requirements;if(!r)return;const byId=(arr,id)=>arr.find(x=>x.id===id);
+ document.querySelectorAll('[data-q]').forEach(e=>{const q=byId(r.questions,e.dataset.q);if(q)q.text=e.value});
+ document.querySelectorAll('[data-qlimit]').forEach(e=>{const q=byId(r.questions,e.dataset.qlimit);if(q)q.limit=e.value?Number(e.value):null});
+ document.querySelectorAll('[data-qunit]').forEach(e=>{const q=byId(r.questions,e.dataset.qunit);if(q)q.unit=e.value});
+ document.querySelectorAll('[data-a]').forEach(e=>{const a=byId(r.attachments,e.dataset.a);if(a)a.text=e.value});
+ document.querySelectorAll('[data-alabel]').forEach(e=>{const a=byId(r.attachments,e.dataset.alabel);if(a)a.label=e.value});
+ document.querySelectorAll('[data-dlabel]').forEach(e=>{const d=byId(r.deadlines,e.dataset.dlabel);if(d)d.label=e.value});
+ document.querySelectorAll('[data-ddate]').forEach(e=>{const d=byId(r.deadlines,e.dataset.ddate);if(d)d.date=e.value});
+ document.querySelectorAll('[data-dtime]').forEach(e=>{const d=byId(r.deadlines,e.dataset.dtime);if(d)d.time=e.value});
+}
+function bindRequirementEvents(){document.querySelectorAll('#requirements input,#requirements select').forEach(e=>e.addEventListener('input',()=>{syncRequirements();save()}));
+ const remove=(kind,id)=>{syncRequirements();const arr=state.requirements[kind];const i=arr.findIndex(x=>x.id===id);if(i>=0)arr.splice(i,1);renderRequirements();if(state.draftingStarted)renderPrompts()};
+ const moveUp=(kind,id)=>{syncRequirements();const arr=state.requirements[kind];const i=arr.findIndex(x=>x.id===id);if(i>0)[arr[i-1],arr[i]]=[arr[i],arr[i-1]];renderRequirements();if(state.draftingStarted)renderPrompts()};
+ document.querySelectorAll('[data-delq]').forEach(b=>b.onclick=()=>remove('questions',b.dataset.delq));
+ document.querySelectorAll('[data-dela]').forEach(b=>b.onclick=()=>remove('attachments',b.dataset.dela));
+ document.querySelectorAll('[data-deld]').forEach(b=>b.onclick=()=>remove('deadlines',b.dataset.deld));
+ document.querySelectorAll('[data-upq]').forEach(b=>b.onclick=()=>moveUp('questions',b.dataset.upq));
+ document.querySelectorAll('[data-upa]').forEach(b=>b.onclick=()=>moveUp('attachments',b.dataset.upa));}
+function updateDraftGate(){const ok=$('confirmAll').checked||$('draftAnyway').checked;$('draftBtn').disabled=!ok;$('confirmWarn').hidden=!$('draftAnyway').checked||$('confirmAll').checked}
+function structuredFromOrg(){const org=orgFromForm();return{...org,matchRequired:!!(currentListing().match&&currentListing().match.required)}}
+function renderOutstanding(){
+ const el=$('outstandingPanel');if(!el||!state.requirements)return;
+ const out=collectOutstanding(state.requirements,state.promptAnswers,structuredFromOrg());
+ let h='<h3>Outstanding information before you copy</h3>';
+ if(out.missing.length)h+='<p><strong>'+out.missing.length+' missing required component'+(out.missing.length===1?'':'s')+':</strong></p><ul>'+out.missing.map(x=>'<li>Question '+(x.questionIndex+1)+' — '+escapeHtml(x.label)+': '+escapeHtml(x.prompt)+'</li>').join('')+'</ul>';
+ else h+='<p>No missing required question components.</p>';
+ if(out.notApplicable.length)h+='<p><strong>Marked not applicable:</strong></p><ul>'+out.notApplicable.map(x=>'<li>Question '+(x.questionIndex+1)+' — '+escapeHtml(x.label)+(x.reason?' ('+escapeHtml(x.reason)+')':'')+'</li>').join('')+'</ul>';
+ h+='<p class="small">Missing means information is still needed. Not applicable means you confirmed the component does not apply; it is listed separately and is not counted as missing.</p>';
+ el.innerHTML=h;
+}
+function renderPrompts(){syncRequirements();state.draftingStarted=true;let h='';state.requirements.questions.forEach((q,qi)=>{
+ const c=classifyQuestion(q.text);const components=resolveComponents(q,state.promptAnswers,qi,structuredFromOrg());
+ h+=`<div class="req"><h3>Q${qi+1}. ${escapeHtml(q.text)}</h3><p class="small">Type: ${c.type}. Limit: ${q.limit||'not stated'} ${q.unit||''}. This question is broken into ${components.length} component${components.length===1?'':'s'}: ${components.map(x=>escapeHtml(x.label)).join('; ')}. Answer every component, or mark it not applicable. Prompts sit beside the answer; tool text is not written into answers.</p>`;
+ components.forEach(component=>{
+  const key=q.id+':'+component.id;const raw=(state.promptAnswers[q.id]||{})[component.id];const entry=raw&&typeof raw==='object'?raw:{value:raw||'',status:raw?'answered':'missing',reason:''};
+  const shown=entry.value||entry.reason||'';
+  h+=`<div class="req"><label><strong>${escapeHtml(component.label)}</strong> — ${escapeHtml(component.prompt)} <textarea data-prompt="${key}" rows="3" placeholder="Answer this component, or mark not applicable and give the reason here.">${escapeHtml(shown)}</textarea></label><label><input type="checkbox" data-na="${key}" style="width:auto" ${entry.status==='not-applicable'?'checked':''} ${component.allowNotApplicable===false?'disabled':''}> Not applicable${component.allowNotApplicable===false?' (cannot be marked not applicable for this funder requirement)':''}</label></div>`;
+ });
+ h+='</div>'});$('prompts').innerHTML=h||'<p>No questions confirmed.</p>';
+ const updateEntry=key=>{
+  const split=key.lastIndexOf(':');const qid=key.slice(0,split),cid=key.slice(split+1);
+  state.promptAnswers[qid]=state.promptAnswers[qid]||{};
+  const text=document.querySelector(`[data-prompt="${key}"]`).value;
+  const na=document.querySelector(`[data-na="${key}"]`);
+  state.promptAnswers[qid][cid]=na&&na.checked?{value:'',status:'not-applicable',reason:text.trim()}:text;
+  renderOutstanding();save();
+ };
+ document.querySelectorAll('[data-prompt]').forEach(e=>e.addEventListener('input',()=>updateEntry(e.dataset.prompt)));
+ document.querySelectorAll('[data-na]').forEach(e=>e.addEventListener('change',()=>updateEntry(e.dataset.na)));
+ $('buildBtn').disabled=false;renderOutstanding();save()}
+function exportText(){const l=currentListing(),org=orgFromForm();syncRequirements();const answers=buildAnswers(state.requirements,state.promptAnswers,{...org,matchRequired:!!(currentListing().match&&currentListing().match.required)});const checks=draftChecks(answers,state.requirements,l);
+ const outstanding=collectOutstanding(state.requirements,state.promptAnswers,{...org,matchRequired:!!(l.match&&l.match.required)});
+ return `Ledger Wren grant draft\nFunder: ${l.funder} — ${l.program}\nOfficial source: ${l.officialLink||'Pasted guidelines — verify with the funder'}\nVerified: ${l.verifiedOn}${l.eligibilityRequirements?'\nEligibility entered from pasted guidelines (unverified): '+l.eligibilityRequirements:''}${l.priorities?'\nFunder priorities: '+l.priorities:''}\nOrganization: ${org.orgName||'[not entered]'}\n\nDeadlines:\n${state.requirements.deadlines.map(d=>'- '+d.label+': '+d.date+' '+(d.time||'')).join('\n')}\n\nDraft:\n${answers.map((a,i)=>`\nQ${i+1}. ${a.question} (${a.limit||'no limit stated'} ${a.unit||''})\n${a.answer}`).join('\n')}\n\nAttachments:\n${state.requirements.attachments.map(a=>'- ['+a.label+'] '+a.text).join('\n')}\n\nOutstanding information:\n${outstanding.missing.length?outstanding.missing.map(x=>'- Missing — Question '+(x.questionIndex+1)+': '+x.label+' — '+x.prompt).join('\n'):'- No missing required question components.'}${outstanding.notApplicable.length?'\n'+outstanding.notApplicable.map(x=>'- Not applicable — Question '+(x.questionIndex+1)+': '+x.label+(x.reason?' — '+x.reason:'')).join('\n'):''}\n\nChecks:\n${checks.map(c=>'- '+c.msg).join('\n')}\n\nVerify every requirement and fact on the funder's page before submitting.`}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+async function copyText(text){$('aiPrompt').value=text;try{await navigator.clipboard.writeText(text)}catch(e){$('aiPrompt').select();document.execCommand('copy')}}
+function renderCopyPanel(){const org=orgFromForm();syncRequirements();renderOutstanding();const answers=state.currentAnswers&&state.currentAnswers.length?state.currentAnswers:buildAnswers(state.requirements,state.promptAnswers,{...org,matchRequired:!!(currentListing().match&&currentListing().match.required)});state.currentAnswers=answers;
+ $('copyAnswerButtons').innerHTML=answers.map((a,i)=>`<button data-copy-answer="${i}">Copy prompt for answer ${i+1}</button>`).join('');
+ $('pasteBackQuestion').innerHTML=answers.map((a,i)=>`<option value="${i}">Question ${i+1}: ${escapeHtml(a.question)}</option>`).join('');
+ document.querySelectorAll('[data-copy-answer]').forEach(b=>b.onclick=()=>copyText(buildAiPrompt(currentListing(),state.requirements,state.currentAnswers,state.promptAnswers,orgFromForm(),+b.dataset.copyAnswer)));
+ $('aiPrompt').value=buildAiPrompt(currentListing(),state.requirements,answers,state.promptAnswers,org);}
+function init(){
+ $('listing').innerHTML=LISTINGS.map(l=>`<option value="${l.id}">${l.funder} — ${l.program}</option>`).join('');
+ $('today').value='2026-12-24';
+ let restored=null;
+ try{savedProjects=JSON.parse(localStorage.getItem('ledgerWrenGrantStagingProjectsDec25')||'[]')}catch(e){savedProjects=[]}
+ try{restored=JSON.parse(localStorage.getItem('ledgerWrenGrantStagingDec24')||'null')}catch(e){}
+ renderSavedProjects();
+ if(restored&&restored.state)applyProject(restored);
+ else{const listing=LISTINGS[0],context=listingContext(listing);state=normalizeProject({state:{listingId:listing.id,sourceType:'listing',funderContext:context,requirements:requirementsFromContext(context,listing),promptAnswers:{},currentAnswers:[]}}).state;renderListingInfo();renderRequirements();renderCopyPanel();state.hasMemberWork=false;state.untouchedFingerprint=projectFingerprint({state,org:orgFromForm(),draft:$('draft').value});save()}
+ $('listing').onchange=e=>startListingProject(e.target.value);
+ $('parseBtn').onclick=()=>{const archived=archiveCurrentProject();if(!archived.ok)return;const p=parseGuidelines($('paste').value);const context=pastedContext({funder:$('pastedFunder').value,program:$('pastedProgram').value,deadline:$('pastedDeadline').value,priorities:$('pastedPriorities').value,eligibilityRequirements:$('pastedEligibility').value,serviceArea:$('pastedServiceArea').value,kindOfMoney:$('pastedKind').value,awardMax:$('pastedAwardMax').value,matchRequired:$('pastedMatchRequired').value});
+  const deadlines=p.deadlines.length?p.deadlines:(context.deadline?[{label:'Application deadline',date:context.deadline,time:''}]:[]);
+  state=normalizeProject({state:{sourceType:'pasted',listingId:state.listingId,funderContext:context,pasteText:$('paste').value,requirements:{questions:p.questions,attachments:p.attachments.map(a=>({text:a,label:'Required by the funder'})),deadlines,questionsNote:'Parsed from pasted guidelines — confirm every item; eligibility unverified',source:'Pasted by user'},promptAnswers:{},currentAnswers:[]},org:orgFromForm(),draft:''}).state;
+  $('draft').value='';$('confirmAll').checked=false;$('draftAnyway').checked=false;$('prompts').innerHTML='';state.hasMemberWork=true;renderListingInfo();renderRequirements();renderCopyPanel();save()};
+ $('gateBtn').onclick=()=>{syncPastedContextFromForm();const l=currentListing(),org=orgFromForm(),effectiveListing=isPasted()?l:Object.assign({},l,{deadlines:cloneJson(state.requirements.deadlines||[]),questionCount:(state.requirements.questions||[]).length}),g=isPasted()?evaluatePastedGate(l,state.requirements,org,org.today||'2026-12-24'):evaluateGate(effectiveListing,org,org.today||'2026-12-24'),f=isPasted()?null:financialFit(l,org);
+  $('gateOut').innerHTML=`<h3>Verdict: ${g.verdict}</h3><ol>${g.items.map(i=>`<li class="${i.status}">${i.name}: ${i.status.toUpperCase()} — ${i.msg} <span class="small">Source verified ${i.verifiedOn}${i.source&&i.source.startsWith('http')?'; <a href="'+i.source+'" target="_blank" rel="noopener">funder page</a>':'; '+escapeHtml(i.source||'')}</span></li>`).join('')}</ol>${g.verdict!=='Hard stop'?`<h3>Strategic fit</h3><p>${isPasted()?'Assess mission match against the pasted priorities: '+escapeHtml(l.priorities||'priorities not entered — unverified'):strategicFit(l,org)}</p>${f?`<h3>Financial fit</h3><p>${f.text}</p>`:''}`:''}`;save()};
+ $('addQ').onclick=()=>{syncRequirements();state.requirements.questions.push({id:stableId('question'),text:'',limit:null,unit:'characters'});renderRequirements();if(state.draftingStarted)renderPrompts()};
+ $('addA').onclick=()=>{syncRequirements();state.requirements.attachments.push({id:stableId('attachment'),text:'',label:'Commonly requested: check the guidelines'});renderRequirements()};
+ $('addD').onclick=()=>{syncRequirements();state.requirements.deadlines.push({id:stableId('deadline'),label:'Deadline',date:'',time:''});renderRequirements()};
+ $('confirmAll').onchange=()=>{updateDraftGate();save()};$('draftAnyway').onchange=()=>{updateDraftGate();save()};
+ $('draftBtn').onclick=renderPrompts;
+ $('buildBtn').onclick=()=>{const org=orgFromForm();syncRequirements();syncPastedContextFromForm();const answers=buildAnswers(state.requirements,state.promptAnswers,structuredFromOrg());$('draft').value=exportText();$('checks').innerHTML='<h3>Draft checks</h3><ul>'+draftChecks(answers,state.requirements,currentListing()).map(c=>`<li class="${c.level}">${c.msg}</li>`).join('')+'</ul>';state.currentAnswers=answers;renderCopyPanel();save()};
+ $('exportBtn').onclick=()=>download('ledger-wren-grant-draft.txt',exportText(),'text/plain');
+ $('downloadProject').onclick=()=>{syncRequirements();syncPastedContextFromForm();download('ledger-wren-grant-project.json',JSON.stringify(serializeProject(state,orgFromForm(),$('draft').value),null,2),'application/json')};
+ $('openProject').onchange=async e=>{const f=e.target.files[0];if(!f)return;const archived=archiveCurrentProject();if(!archived.ok)return;applyProject(JSON.parse(await f.text()),{markTouched:true})};
+ $('saveNamedProject').onclick=()=>{const name=prompt('Name this saved project',state.projectName||orgFromForm().orgName||currentListing().funder);if(name==null)return;const previousName=state.projectName;state.projectName=name.trim();state.hasMemberWork=true;const archived=archiveCurrentProject({force:true});if(!archived.ok){state.projectName=previousName;return}save()};
+ $('openSavedProject').onclick=()=>{const i=Number($('savedProjects').value);if(!savedProjects[i])return;const archived=archiveCurrentProject();if(!archived.ok)return;applyProject(savedProjects[i])};
+ $('deleteSavedProject').onclick=()=>{
+  const i=Number($('savedProjects').value);const target=savedProjects[i];if(!target)return;
+  const name=(target.state&&target.state.projectName)||(target.org&&target.org.orgName)||(target.state&&target.state.funderContext&&target.state.funderContext.funder)||'Saved project';
+  if(!confirm('Delete saved project "'+name+'"? This cannot be undone.'))return;
+  const before=cloneJson(savedProjects);
+  const deletingCurrent=!!(target.state&&target.state.projectId&&target.state.projectId===state.projectId);
+  savedProjects.splice(i,1);
+  let project;
+  try{
+   if(deletingCurrent){
+    const listing=LISTINGS.find(x=>x.id===state.listingId)||LISTINGS[0];
+    const context=listingContext(listing);
+    project=normalizeProject({state:{listingId:listing.id,sourceType:'listing',funderContext:context,requirements:requirementsFromContext(context,listing),promptAnswers:{},currentAnswers:[],hasMemberWork:false},org:{today:orgFromForm().today||'2026-12-24'},draft:''});
+   }else project=currentProjectSnapshot();
+  }catch(e){project=null}
+  if(!project||!persistProjectAndStore(project,savedProjects)){
+   savedProjects=before;renderSavedProjects();
+   alert('The project could not be deleted because saving failed. It has not been removed.');
+   return;
+  }
+  renderSavedProjects();
+  if(deletingCurrent)applyProject(project);
+ };
+ $('copyFullPrompt').onclick=()=>{renderCopyPanel();copyText($('aiPrompt').value)};
+ $('checkPasteBack').onclick=()=>{const i=+$('pasteBackQuestion').value;if(!state.currentAnswers[i])renderCopyPanel();state.currentAnswers[i]={...state.currentAnswers[i],answer:$('pasteBack').value};state.hasMemberWork=true;const checks=draftChecks(state.currentAnswers,state.requirements,currentListing());$('pasteBackChecks').innerHTML='<h3>Pasted-answer checks</h3><ul>'+checks.map(c=>`<li class="${c.level}">${c.msg}</li>`).join('')+'</ul>';save()};
+ document.querySelectorAll('input,select,textarea').forEach(e=>e.addEventListener('input',()=>{if(e.id.startsWith('pasted')||e.id==='paste'){syncPastedContextFromForm();renderListingInfo()}save();renderOutstanding()}));renderOutstanding();
+}
+if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
+</script>
+<script>function syncFederal(){var l=LISTINGS.find(x=>x.id===document.getElementById('listing').value);document.getElementById('federalRegLabel').hidden=!(l&&l.funderType==='federal')}document.getElementById('listing').addEventListener('change',syncFederal);syncFederal();document.querySelectorAll('section').forEach(function(sec,i){if(i===0)return;var h=sec.querySelector('h2');if(!h)return;var b=document.createElement('button');b.type='button';b.textContent='Collapse / expand';b.onclick=function(){Array.from(sec.children).forEach(function(c){if(c!==h&&c!==b)c.hidden=!c.hidden})};h.after(b)});</script>
+<script data-goatcounter="https://ledgerwren.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></body></html>
