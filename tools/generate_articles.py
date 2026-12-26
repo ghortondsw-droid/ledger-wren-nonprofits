@@ -36,7 +36,7 @@ h1{font-size:clamp(34px,5vw,54px);margin:10px 0 14px;font-weight:600}
 .btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--green);background:var(--green);color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:11px 18px;min-height:46px;margin:6px 8px 6px 0}
 @media(prefers-color-scheme:dark){.btn{background:#245c47;color:#fff}}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
-.related{margin:32px 0}.related li{margin:8px 0;min-height:32px}
+.inline-img{margin:28px 0}.inline-img img{width:100%;height:auto;border-radius:var(--radius);border:1px solid var(--line)}.related{margin:32px 0}.related li{margin:8px 0;min-height:32px}
 .reviewed{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;margin-top:36px}
 footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:14px}
 footer a{color:var(--muted);margin-right:14px;display:inline-flex;min-height:44px;align-items:center}
@@ -113,6 +113,8 @@ def article_page(a):
         {"@type":"ListItem","position":1,"name":"Home","item":ORIGIN+"/"},
         {"@type":"ListItem","position":2,"name":"Articles","item":ORIGIN+"/articles/"},
         {"@type":"ListItem","position":3,"name":a["title"],"item":canonical}]}]}
+    if a.get("faq"):
+        jsonld["@graph"].append({"@type":"FAQPage","mainEntity":[{"@type":"Question","name":f["q"],"acceptedAnswer":{"@type":"Answer","text":f["a"]}} for f in a["faq"]]})
     related="".join(f'<li><a href="{r["href"]}">{html.escape(r["label"])}</a></li>' for r in a["related"] if not (r["href"].startswith("/articles/") and r["href"].endswith(".html") and r["href"].split("/")[-1][:-5] not in INCLUDED))
     reviewed = f'<p class="reviewed">Last reviewed {a["lastReviewed"]}.</p>' if a.get("lastReviewed") else ""
     mins = f' · {a["mins"]} min read' if a.get("mins") else ""
@@ -183,6 +185,11 @@ def main():
     os.makedirs(os.path.join(out,"assets","images","articles"),exist_ok=True)
     open(os.path.join(out,"assets","articles.css"),"w").write(CSS)
     open(os.path.join(out,"assets","articles.js"),"w").write(JS)
+    inline_src=os.path.join(ROOT,"inline-images")
+    if os.path.isdir(inline_src):
+        for fn in os.listdir(inline_src):
+            if any(fn.startswith(a["slug"]+"-") for a in included):
+                shutil.copy(os.path.join(inline_src,fn),os.path.join(out,"assets","images","articles",fn))
     for a in included:
         make_image(a, os.path.join(out,"assets","images","articles",a["slug"]+".png"))
         open(os.path.join(out,"articles",a["slug"]+".html"),"w").write(article_page(a))

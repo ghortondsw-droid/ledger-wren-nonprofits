@@ -22,7 +22,7 @@ h1{font-size:clamp(34px,5vw,54px);margin:10px 0 14px;font-weight:600}
 .btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--green);background:var(--green);color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:11px 18px;min-height:46px;margin:6px 8px 6px 0}
 @media(prefers-color-scheme:dark){.btn{background:#245c47;color:#fff}}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
-.related{margin:32px 0}.related li{margin:8px 0;min-height:32px}
+.inline-img{margin:28px 0}.inline-img img{width:100%;height:auto;border-radius:var(--radius);border:1px solid var(--line)}.related{margin:32px 0}.related li{margin:8px 0;min-height:32px}
 .reviewed{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px;margin-top:36px}
 footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:14px}
 footer a{color:var(--muted);margin-right:14px;display:inline-flex;min-height:44px;align-items:center}
