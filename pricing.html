@@ -60,37 +60,34 @@ body>a{display:inline-flex;align-items:center;min-height:48px}
 <script data-goatcounter="https://ledgerwren.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script>
 (function(){
-  function track(path,title){
-    try{
-      if(window.goatcounter && typeof window.goatcounter.count==='function'){
-        window.goatcounter.count({path:path,title:title,event:true});
-      }
-    }catch(e){}
+  function track(path,title){try{if(window.goatcounter&&typeof window.goatcounter.count==='function'){window.goatcounter.count({path:path,title:title,event:true});}}catch(e){}}
+  var incoming=new URLSearchParams(location.search);
+  function preserve(u){
+    ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){
+      var v=incoming.get(k);
+      if(v && !u.searchParams.has(k)) u.searchParams.set(k,v.slice(0,120));
+    });
+    if(!u.searchParams.has('utm_source'))u.searchParams.set('utm_source','ledger-wren-site');
+    if(!u.searchParams.has('utm_medium'))u.searchParams.set('utm_medium','website');
+    if(!u.searchParams.has('utm_campaign'))u.searchParams.set('utm_campaign','lw-website');
   }
   document.addEventListener('click',function(ev){
-    var a=ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
-    if(!a) return;
-    var href=a.getAttribute('href')||'';
-    var text=(a.textContent||'').trim().replace(/\s+/g,' ').slice(0,80);
+    var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;
+    var href=a.getAttribute('href')||'';var text=(a.textContent||'').trim().replace(/\s+/g,' ').slice(0,80);
     if(/gumroad\.com\/l\//.test(href)){
       var slug=(href.split('/l/')[1]||'').split(/[?#]/)[0]||'unknown';
-      track('event-gumroad-'+slug,'Gumroad click: '+slug);
-      try{
-        var u=new URL(a.href);
-        if(!u.searchParams.has('utm_source')) u.searchParams.set('utm_source','ledger-wren-site');
-        if(!u.searchParams.has('utm_medium')) u.searchParams.set('utm_medium','website');
-        if(!u.searchParams.has('utm_campaign')) u.searchParams.set('utm_campaign','lw-website');
-        a.href=u.toString();
-      }catch(e){}
-    }else if(/gumroad\.com\/library/.test(href)){
-      track('event-access-purchases','Access your purchases click');
-    }else if(/eo\.page|emailoctopus/i.test(href) || /join the list|starter kit/i.test(text)){
-      track('event-signup-click','Signup click');
-    }else if(/downloads\//.test(href) || /\.pdf($|[?#])|\.docx($|[?#])|\.xlsx($|[?#])|\.zip($|[?#])/i.test(href)){
+      track('event-gumroad-click-'+slug,'Gumroad purchase-intent click: '+slug);
+      try{var u=new URL(a.href);preserve(u);a.href=u.toString();}catch(e){}
+    }else if(/gumroad\.com\/library/.test(href)){track('event-access-purchases','Access your purchases click');}
+    else if(/eo\.page|emailoctopus/i.test(href)||/join the list|starter kit/i.test(text)){track('event-signup-click','Signup click');}
+    else if(/downloads\//.test(href)||/\.pdf($|[?#])|\.docx($|[?#])|\.xlsx($|[?#])|\.zip($|[?#])/i.test(href)){
       var file=decodeURIComponent(href.split('/').pop().split(/[?#]/)[0]||'download').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase();
-      track('event-download-'+file,'Download click: '+file);
+      track('event-download-click-'+file,'Download click (not completed download): '+file);
     }
+    if(/#grant-finder/.test(href)||/grant finder/i.test(text)){track('event-grant-finder-engagement','Grant Finder section engagement');}
   },true);
+  if(location.hash==='#grant-finder'){setTimeout(function(){track('event-grant-finder-engagement','Grant Finder section engagement');},800);}
+  window.addEventListener('hashchange',function(){if(location.hash==='#grant-finder')track('event-grant-finder-engagement','Grant Finder section engagement');});
 })();
 </script>
 </body></html>

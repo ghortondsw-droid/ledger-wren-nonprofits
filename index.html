@@ -1370,7 +1370,7 @@ dialog::backdrop{background:rgba(10,20,15,.55)}
 <li><strong>Messages:</strong> your email address and the contents of messages you send us.</li>
 <li><strong>Purchases and memberships:</strong> Gumroad handles checkout, payment, receipts, renewals, and cancellation. We do not receive or store your full card number. Gumroad provides us with information needed to recognize your purchase or membership, such as your purchase email address, product or plan, membership status, renewal or paid-through information, and Gumroad reference numbers.</li>
 <li><strong>Member workspace:</strong> your purchase email address; membership plan and status; organization profile information you choose to save, such as organization name, location, budget, and mission; grants you save and their statuses; figures and notes you enter in eligibility or financial assessments; and limited account and security records, such as sign-in and account-change events.</li>
-<li><strong>Website analytics:</strong> GoatCounter provides aggregate visitor and usage counts for ledgerwren.com. It is designed to report statistics without visitor cookies, full Internet Protocol addresses, or unique tracker identifiers. These reports do not identify you to us, and we cannot guarantee that a purchase or email signup can be attributed to a particular visit or post.</li>
+<li><strong>Website analytics:</strong> GoatCounter provides aggregate visitor and usage counts for the public ledgerwren.com website, including page visits, referrer and campaign source, Grant Finder section engagement, download clicks, signup clicks, and Gumroad purchase-intent clicks. A download click does not prove a completed download, and a Gumroad click does not prove a purchase. Campaign parameters may be carried to Gumroad so purchases can be reconciled in aggregate. Analytics is not installed in the authenticated member workspace, and we do not send grant application content, organization profile information, financial inputs, or email addresses through analytics events or campaign parameters. GoatCounter is designed to report statistics without visitor cookies, full Internet Protocol addresses, or unique tracker identifiers. These reports do not identify you to us, and we cannot guarantee that a purchase or email signup can be attributed to a particular visit or post.</li>
 </ul>
 <h2>How we use information</h2>
 <p>We use information to provide purchases and the member workspace; verify membership; send single-use sign-in links and important account notices; respond to messages; operate and secure the website and workspace; investigate problems; maintain necessary business records; and send email-list messages to people who joined the list. Email-list subscribers may unsubscribe at any time.</p>
@@ -2388,37 +2388,34 @@ showPage(currentPage());
 <script data-goatcounter="https://ledgerwren.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script>
 (function(){
-  function track(path,title){
-    try{
-      if(window.goatcounter && typeof window.goatcounter.count==='function'){
-        window.goatcounter.count({path:path,title:title,event:true});
-      }
-    }catch(e){}
+  function track(path,title){try{if(window.goatcounter&&typeof window.goatcounter.count==='function'){window.goatcounter.count({path:path,title:title,event:true});}}catch(e){}}
+  var incoming=new URLSearchParams(location.search);
+  function preserve(u){
+    ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){
+      var v=incoming.get(k);
+      if(v && !u.searchParams.has(k)) u.searchParams.set(k,v.slice(0,120));
+    });
+    if(!u.searchParams.has('utm_source'))u.searchParams.set('utm_source','ledger-wren-site');
+    if(!u.searchParams.has('utm_medium'))u.searchParams.set('utm_medium','website');
+    if(!u.searchParams.has('utm_campaign'))u.searchParams.set('utm_campaign','lw-website');
   }
   document.addEventListener('click',function(ev){
-    var a=ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
-    if(!a) return;
-    var href=a.getAttribute('href')||'';
-    var text=(a.textContent||'').trim().replace(/\s+/g,' ').slice(0,80);
+    var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;
+    var href=a.getAttribute('href')||'';var text=(a.textContent||'').trim().replace(/\s+/g,' ').slice(0,80);
     if(/gumroad\.com\/l\//.test(href)){
       var slug=(href.split('/l/')[1]||'').split(/[?#]/)[0]||'unknown';
-      track('event-gumroad-'+slug,'Gumroad click: '+slug);
-      try{
-        var u=new URL(a.href);
-        if(!u.searchParams.has('utm_source')) u.searchParams.set('utm_source','ledger-wren-site');
-        if(!u.searchParams.has('utm_medium')) u.searchParams.set('utm_medium','website');
-        if(!u.searchParams.has('utm_campaign')) u.searchParams.set('utm_campaign','lw-website');
-        a.href=u.toString();
-      }catch(e){}
-    }else if(/gumroad\.com\/library/.test(href)){
-      track('event-access-purchases','Access your purchases click');
-    }else if(/eo\.page|emailoctopus/i.test(href) || /join the list|starter kit/i.test(text)){
-      track('event-signup-click','Signup click');
-    }else if(/downloads\//.test(href) || /\.pdf($|[?#])|\.docx($|[?#])|\.xlsx($|[?#])|\.zip($|[?#])/i.test(href)){
+      track('event-gumroad-click-'+slug,'Gumroad purchase-intent click: '+slug);
+      try{var u=new URL(a.href);preserve(u);a.href=u.toString();}catch(e){}
+    }else if(/gumroad\.com\/library/.test(href)){track('event-access-purchases','Access your purchases click');}
+    else if(/eo\.page|emailoctopus/i.test(href)||/join the list|starter kit/i.test(text)){track('event-signup-click','Signup click');}
+    else if(/downloads\//.test(href)||/\.pdf($|[?#])|\.docx($|[?#])|\.xlsx($|[?#])|\.zip($|[?#])/i.test(href)){
       var file=decodeURIComponent(href.split('/').pop().split(/[?#]/)[0]||'download').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase();
-      track('event-download-'+file,'Download click: '+file);
+      track('event-download-click-'+file,'Download click (not completed download): '+file);
     }
+    if(/#grant-finder/.test(href)||/grant finder/i.test(text)){track('event-grant-finder-engagement','Grant Finder section engagement');}
   },true);
+  if(location.hash==='#grant-finder'){setTimeout(function(){track('event-grant-finder-engagement','Grant Finder section engagement');},800);}
+  window.addEventListener('hashchange',function(){if(location.hash==='#grant-finder')track('event-grant-finder-engagement','Grant Finder section engagement');});
 })();
 </script>
 <script>
