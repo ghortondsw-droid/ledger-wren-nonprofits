@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/assets/articles.css">
 <script data-goatcounter="https://ledgerwren.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script><script>
 (function(){
-  function track(path,title){try{if(window.goatcounter&&typeof window.goatcounter.count==='function'){window.goatcounter.count({path:path,title:title,event:true});}}catch(e){}}
+  function track(path,title){try{var q=new URLSearchParams(location.search);var qa=(q.get('utm_campaign')||'').indexOf('lw-qa-')===0||q.get('utm_medium')==='qa';if(qa&&path.indexOf('qa-')!==0)path='qa-'+path;if(window.goatcounter&&typeof window.goatcounter.count==='function'){window.goatcounter.count({path:path,title:(qa?'QA: ':'')+title,event:true});}}catch(e){}}
   var incoming=new URLSearchParams(location.search);
   function preserve(u){
     ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){
