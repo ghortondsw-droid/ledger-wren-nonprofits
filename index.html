@@ -2400,6 +2400,19 @@ document.querySelectorAll('a[href="#join-list"]').forEach(function(a){
 showPage(currentPage());
 
 </script>
+<script>
+window.goatcounter = {
+  referrer: function() {
+    var q = new URLSearchParams(location.search);
+    var campaign = q.get('utm_campaign') || q.get('campaign');
+    if (campaign) {
+      var source = q.get('utm_source') || q.get('source') || '';
+      return source ? campaign + ' (' + source + ')' : campaign;
+    }
+    return document.referrer;
+  }
+};
+</script>
 <script data-goatcounter="https://ledgerwren.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script>
 (function(){
