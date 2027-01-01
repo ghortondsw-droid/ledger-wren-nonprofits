@@ -6,7 +6,7 @@ body{font-family:system-ui,sans-serif;max-width:1100px;margin:auto;padding:20px;
 section{background:#fff;border:1px solid #ccd5c4;border-radius:12px;padding:18px;margin:16px 0}label{display:block;margin:10px 0}input,select,textarea{width:100%;padding:12px;min-height:44px;box-sizing:border-box}button{min-height:44px;padding:12px 16px;margin:5px;cursor:pointer}.hard{color:#9b1c1c;font-weight:700}.unknown{color:#92580a;font-weight:700}.pass{color:#17633a}.req{border:1px solid #ddd;padding:10px;margin:8px 0}.small{font-size:.9em;color:#555}.warn{background:#fff3cd;padding:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 </style></head><body>
 <h1>Grant Fit Check and Application Assistant</h1>
-<p><strong>Free to try.</strong> Everything runs in this browser. Nothing you type is sent anywhere by Ledger Wren. Your work is saved on this device only — download a copy to keep it safe. <a href="https://ledgerwren.com/#grant-finder">Back to Ledger Wren Grant Finder</a> · <a href="https://ledgerwren.com/#privacy">Privacy</a></p>
+<p>Ledger Wren does not write or submit applications for you, and missing facts are flagged, never invented. You verify the funder's requirements and every fact before submitting.</p><p><strong>Free to use.</strong> Everything runs in this browser. Nothing you type is sent anywhere by Ledger Wren. Your work is saved on this device only — download a copy to keep it safe. <a href="https://ledgerwren.com/#grant-finder">Back to Ledger Wren Grant Finder</a> · <a href="https://ledgerwren.com/#privacy">Privacy</a></p>
 
 <section><h2>1. Choose a structured listing or paste guidelines</h2>
 <label>Try a structured example listing <select id="listing"></select></label><p class="small">Four fully structured examples are free here. The curated Grant Finder in the member workspace is for Learning Library members. Or paste guidelines for any grant you found.</p>
@@ -67,7 +67,7 @@ section{background:#fff;border:1px solid #ccd5c4;border-radius:12px;padding:18px
 <button id="draftBtn" disabled>Start drafting</button>
 </section>
 
-<section><h2>4. Interview prompts and draft</h2><p class="warn">Template drafts are organized notes. Rewrite them, or use Copy to your AI, before submitting.</p><div id="prompts"></div>
+<section><h2>4. Interview prompts and organized notes</h2><p>Organized notes from your own answers. Rewrite and check every fact against the funder's requirements before submitting. Ledger Wren does not submit applications for you.</p><p class="warn">Template drafts are organized notes. Rewrite them, or use Copy to your AI, before submitting.</p><div id="prompts"></div>
 <button id="buildBtn" disabled>Build draft from my answers</button>
 <label>Draft / export preview <textarea id="draft" rows="22"></textarea></label>
 <div id="checks"></div>
