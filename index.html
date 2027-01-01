@@ -1602,7 +1602,7 @@ function filtered(ignoreFilters){
     return am-bm;
   });
 }
-function upgradeHTML(r){
+function exampleHTML(r){var included=["13-Week Cash Flow Forecast","Annual Compliance Calendar Planner","Annual Fundraising Plan","Board Attendance and Giving Tracker","Board Composition Matrix","Board Self-Assessment","Budget vs. Actual: Variance Notes","Cash Worksheet: Both Numbers, Labeled","Cost per Unit Calculator","Donor Retention Tracker","Event Budget and Break-Even","Grant Prospect Tracker","Grant Readiness Scorecard","One-Page Board Finance Dashboard","Program Outcomes Tracker","Restricted Grant Tracker","Scenario Budget","Staffing Budget","Board Agenda That Decides","Board Meeting Minutes Template","Grant Report Template","Letter of Inquiry Template"];if(included.indexOf(r.title)>-1)return '<p><span class="tag gold">Completed example included</span></p>';if(r.title==="Board Packet Checklist")return '<p style="color:var(--muted)">A completed 15-page board packet for a fictional nonprofit — agenda, minutes, reports, decision brief, and resolutions, with notes on why each paper is presented that way. Free · PDF.</p><p><a class="btn small ghost" href="downloads/example-family-services-board-packet-example.pdf" target="_blank" rel="noopener" data-example-view="board-packet-example">See a completed example</a></p>';if(r.title==="Executive Director Monthly Report")return '<p style="color:var(--muted)">A completed one-page monthly report — wins, worries, numbers, and decisions needed. Free · PDF.</p><p><a class="btn small ghost" href="downloads/executive-director-monthly-report-completed-example.pdf" target="_blank" rel="noopener" data-example-view="ed-monthly-report-example">See a completed example</a></p>';return "";} function upgradeHTML(r){
   if(r.id!=="close"&&r.id!=="dashboard")return "";
   var sample=r.id==="dashboard"
     ? "Unrestricted cash $85,000 \u00b7 Months of expenses in the bank: 2.7 \u00b7 Months until cash runs out at the current pace: 9.4 \u00b7 Treasurer\u2019s sentence: \u201cOur cushion is thin, and we have about nine months to fix the shortfall.\u201d"
@@ -1638,7 +1638,7 @@ function renderLibrary(){
     return '<article class="card" id="card-'+r.id+'"><div class="meta"><span class="tag" title="Kind of file">'+esc(r.type)+'</span><span class="tag '+(r.access==="Free"?"access-free":"access-member")+'" title="'+(r.access==="Free"?"Free to open and download here":"Included in the $190/year Learning Library")+'">'+esc(r.access)+'</span>'+
       (mine?'<span class="tag gold" title="Matches the role you picked on the By Role page">For your role</span>':"")+'<span class="tag" title="About how long it takes to use the first time">'+esc(r.time)+'</span></div>'+
       '<h3>'+esc(r.title)+'</h3><p>'+esc(r.desc)+'</p>'+
-      '<dl class="card-facts"><div><dt>Who it\'s for</dt><dd>'+esc(r.who)+'</dd></div><div><dt>When to use it</dt><dd>'+esc(r.when)+'</dd></div><div><dt>File</dt><dd>'+esc(r.file)+'</dd></div></dl>'+upgradeHTML(r)+
+      '<dl class="card-facts"><div><dt>Who it\'s for</dt><dd>'+esc(r.who)+'</dd></div><div><dt>When to use it</dt><dd>'+esc(r.when)+'</dd></div><div><dt>File</dt><dd>'+esc(r.file)+'</dd></div></dl>'+upgradeHTML(r)+exampleHTML(r)+
       '<div class="card-actions"><button class="btn small" type="button" data-open="'+r.id+'">Open</button>'+
       (r.id==="year-end-receipts"
         ? '<a class="btn small ghost" href="https://ledgerwren.gumroad.com/l/ledger-wren-learning-library" target="_blank" rel="noopener">Included for annual members — join annual</a>'
@@ -1662,7 +1662,7 @@ function openResource(id){
     '<h2 id="modalTitle" style="margin-top:12px">'+esc(r.title)+'</h2><p>'+esc(r.desc)+'</p>'+
     '<dl class="card-facts" style="margin:14px 0"><div><dt>Who it\'s for</dt><dd>'+esc(r.who)+'</dd></div><div><dt>When to use it</dt><dd>'+esc(r.when)+'</dd></div><div><dt>File</dt><dd>'+esc(r.file)+'</dd></div></dl>'+
     '<ol class="steps" style="margin:18px 0">'+r.lines.map(function(l,i){return '<li><span class="num">'+(i+1)+'</span><span>'+esc(l)+'</span></li>'}).join("")+'</ol>'+
-    upgradeHTML(r)+(r.id==="year-end-receipts"
+    upgradeHTML(r)+exampleHTML(r)+(r.id==="year-end-receipts"
       ? '<div class="card-actions" style="margin-top:16px"><a class="btn" href="https://ledgerwren.gumroad.com/l/ledger-wren-learning-library" target="_blank" rel="noopener">Included for annual members — join annual ($190/year)</a><a class="btn ghost" href="pricing.html">See pricing</a></div>'
       : '<div style="margin-top:16px"><button class="btn" type="button" id="modalDownload">Download this '+(r.id==="tracker"?"spreadsheet":"file")+'</button></div>'));
   var md=$("#modalDownload");if(md)md.addEventListener("click",function(){
@@ -2309,7 +2309,7 @@ window.goatcounter = {
   document.addEventListener('click',function(ev){
     var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;
     var href=a.getAttribute('href')||'';var text=(a.textContent||'').trim().replace(/\s+/g,' ').slice(0,80);
-    if(/gumroad\.com\/l\//.test(href)){
+    if(a.getAttribute('data-example-view')){var ex=a.getAttribute('data-example-view');track('event-example-view-'+ex,'Completed example view click: '+ex);}if(/gumroad\.com\/l\//.test(href)){
       var slug=(href.split('/l/')[1]||'').split(/[?#]/)[0]||'unknown';
       track('event-gumroad-click-'+slug,'Gumroad purchase-intent click: '+slug);
       try{var u=new URL(a.href);preserve(u);a.href=u.toString();}catch(e){}
